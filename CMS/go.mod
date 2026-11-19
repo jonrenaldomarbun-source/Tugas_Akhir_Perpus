@@ -1,4 +1,4 @@
-module Tugas_Akhir_Perpus
+module CMS
 
 go 1.27.3
 
