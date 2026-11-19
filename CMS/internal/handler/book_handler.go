@@ -1,9 +1,13 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"CMS/config"
 	"CMS/internal/model"
@@ -25,12 +29,17 @@ type BookDTO struct {
 	Author         string `json:"author" binding:"required"`
 	Publisher      string `json:"publisher"`
 	PublishYear    string `json:"publish_year"`
+	Edition        string `json:"edition"`
+	Language       string `json:"language"`
+	PhysicalDesc   string `json:"physical_desc"`
+	ISBN           string `json:"isbn"`
 	DdcCode        string `json:"ddc_code" binding:"required"`
 	BmnCode        string `json:"bmn_code"`
 	Synopsis       string `json:"synopsis"`
 	StockTotal     int    `json:"stock_total"`
 	StockAvailable int    `json:"stock_available"`
 	ShelfLocation  string `json:"shelf_location"`
+	CoverURL       string `json:"cover_url"`
 }
 
 // List mengambil katalog buku fisik dengan filter kategori & pencarian
@@ -141,12 +150,17 @@ func (h *BookHandler) Create(c *gin.Context) {
 		Author:         req.Author,
 		Publisher:      req.Publisher,
 		PublishYear:    req.PublishYear,
+		Edition:        req.Edition,
+		Language:       req.Language,
+		PhysicalDesc:   req.PhysicalDesc,
+		ISBN:           req.ISBN,
 		DdcCode:        req.DdcCode,
 		BmnCode:        bmn,
 		Synopsis:       req.Synopsis,
 		StockTotal:     stockTotal,
 		StockAvailable: stockAvail,
 		ShelfLocation:  req.ShelfLocation,
+		CoverURL:       req.CoverURL,
 	}
 
 	if err := config.DB.Create(&book).Error; err != nil {
@@ -189,6 +203,27 @@ func (h *BookHandler) Update(c *gin.Context) {
 	}
 	if req.Author != "" {
 		book.Author = req.Author
+	}
+	if req.Publisher != "" {
+		book.Publisher = req.Publisher
+	}
+	if req.PublishYear != "" {
+		book.PublishYear = req.PublishYear
+	}
+	if req.Edition != "" {
+		book.Edition = req.Edition
+	}
+	if req.Language != "" {
+		book.Language = req.Language
+	}
+	if req.PhysicalDesc != "" {
+		book.PhysicalDesc = req.PhysicalDesc
+	}
+	if req.ISBN != "" {
+		book.ISBN = req.ISBN
+	}
+	if req.CoverURL != "" {
+		book.CoverURL = req.CoverURL
 	}
 	if req.DdcCode != "" {
 		book.DdcCode = req.DdcCode
@@ -247,6 +282,38 @@ func (h *BookHandler) Delete(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
 		"message": "Buku telah dihapus dari inventaris katalog",
+	})
+}
+
+// UploadCover menangani unggah file cover buku fisik
+func (h *BookHandler) UploadCover(c *gin.Context) {
+	file, err := c.FormFile("cover")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "File cover tidak ditemukan"})
+		return
+	}
+
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp" {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Format gambar harus JPG, PNG, atau WEBP"})
+		return
+	}
+
+	filename := fmt.Sprintf("cover_%d%s", time.Now().UnixNano(), ext)
+	dstDir := "./web/static/uploads/covers"
+	_ = os.MkdirAll(dstDir, 0755)
+	dstPath := filepath.Join(dstDir, filename)
+
+	if err := c.SaveUploadedFile(file, dstPath); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menyimpan file cover"})
+		return
+	}
+
+	urlPath := "/assets/uploads/covers/" + filename
+	c.JSON(http.StatusOK, gin.H{
+		"status":    "success",
+		"message":   "Cover berhasil diunggah",
+		"cover_url": urlPath,
 	})
 }
 

@@ -8,6 +8,10 @@ let currentUser = null;
 let currentEditingBookId = null;
 let currentBookingStatus = 'all';
 let currentBookCategory = 'all';
+let cachedBookings = [];
+let cachedVisits = [];
+let cachedBooks = [];
+let selectedBookingForReminder = null;
 
 // Inisialisasi saat DOM selesai dimuat
 document.addEventListener('DOMContentLoaded', () => {
@@ -350,6 +354,8 @@ async function fetchBookings(status = 'all', query = '') {
     const json = await res.json();
     if (json.status !== 'success') return;
 
+    cachedBookings = json.data || [];
+
     if (json.counts) {
       const allEl = document.getElementById('bk-count-all');
       const dipinjamEl = document.getElementById('bk-count-dipinjam');
@@ -362,7 +368,7 @@ async function fetchBookings(status = 'all', query = '') {
       if (terlambatEl) terlambatEl.textContent = json.counts.overdue;
     }
 
-    renderBookingRows(json.data);
+    renderBookingRows(cachedBookings);
   } catch (err) {
     console.error('Gagal mengambil data sirkulasi booking:', err);
   }
@@ -385,8 +391,8 @@ function renderBookingRows(items) {
 
   tbody.innerHTML = items.map((b, idx) => {
     const num = idx + 1;
-    const bookTitle = b.book ? b.book.title : 'Judul Buku';
-    const bookCode = b.book ? (b.book.bmn_code || b.book.ddc_code || 'BMN') : 'BMN';
+    const bookTitle = b.book ? b.book.title : (b.book_title || 'Judul Buku');
+    const bookCode = b.book ? (b.book.bmn_code || b.book.ddc_code || 'BMN') : (b.book_code || 'BMN');
     const bookAuthor = b.book ? b.book.author : 'Penulis';
     const bookYear = b.book ? (b.book.publish_year || '2026') : '2026';
 
@@ -409,10 +415,6 @@ function renderBookingRows(items) {
     }
 
     let statusBadge = '';
-    let toggleBtnClass = '';
-    let toggleBtnTitle = '';
-    let toggleBtnIcon = '';
-
     if (b.status === 'returned') {
       const retDate = b.return_date ? new Date(b.return_date) : null;
       const retStr = retDate ? formatDateTime(retDate) : '';
@@ -422,9 +424,6 @@ function renderBookingRows(items) {
         </span>
         <div class="text-[11px] text-emerald-700 mt-1 font-medium">${retStr}</div>
       `;
-      toggleBtnTitle = 'Kembalikan Status ke Dipinjam';
-      toggleBtnClass = 'w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-gray-800 inline-flex items-center justify-center transition-all';
-      toggleBtnIcon = '<span class="material-symbols-outlined text-[17px]">undo</span>';
     } else if (b.status === 'overdue') {
       statusBadge = `
         <span class="px-3.5 py-1 rounded-full bg-rose-600 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow-xs">
@@ -432,9 +431,6 @@ function renderBookingRows(items) {
         </span>
         <div class="text-[11px] text-rose-600 mt-1 font-medium">Perlu Peringatan</div>
       `;
-      toggleBtnTitle = 'Tandai Sudah Dikembalikan';
-      toggleBtnClass = 'w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 inline-flex items-center justify-center transition-all';
-      toggleBtnIcon = '<span class="material-symbols-outlined text-[17px]">check_circle</span>';
     } else {
       statusBadge = `
         <span class="px-3.5 py-1 rounded-full bg-blue-600 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow-xs">
@@ -442,9 +438,6 @@ function renderBookingRows(items) {
         </span>
         <div class="text-[11px] text-gray-400 mt-1">Aktif di peminjam</div>
       `;
-      toggleBtnTitle = 'Tandai Sudah Dikembalikan';
-      toggleBtnClass = 'w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 inline-flex items-center justify-center transition-all';
-      toggleBtnIcon = '<span class="material-symbols-outlined text-[17px]">check_circle</span>';
     }
 
     const rowBg = b.status === 'overdue' ? 'bg-rose-50/15 hover:bg-rose-50/30' : 'hover:bg-gray-50/70';
@@ -452,28 +445,26 @@ function renderBookingRows(items) {
     return `
       <tr data-id="${b.id}" data-status="${b.status}" class="booking-row ${rowBg} transition-colors">
         <td class="py-4 px-4 text-center font-semibold text-gray-400">${num}</td>
+        
+        <!-- KOLOM NAMA PEMINJAM & KONTAK (TEKS POLOS, TANPA IKON TAMBAHAN SESUAI POIN 4) -->
         <td class="py-4 px-4">
           <div class="font-bold text-gray-900 flex items-center gap-1.5 peminjam-name">
             <span class="material-symbols-outlined text-[16px] text-gray-400">account_circle</span> ${escapeHtml(b.borrower_name)}
           </div>
-          <div class="flex items-center gap-1.5 mt-1 text-gray-600">
-            <span>${escapeHtml(b.borrower_phone)}</span>
-            <button onclick="sendReturnWarning(${b.id})" class="w-5 h-5 rounded bg-emerald-50 border border-emerald-200 text-emerald-600 inline-flex items-center justify-center hover:bg-emerald-100" title="Kirim Pesan WhatsApp">
-              <span class="material-symbols-outlined text-[13px]">chat</span>
-            </button>
+          <div class="text-xs text-gray-600 mt-1 font-mono">
+            ${escapeHtml(b.borrower_phone)}
           </div>
-          <div class="flex items-center gap-1.5 mt-1 text-blue-600">
-            <span>${escapeHtml(b.borrower_email)}</span>
-            <button onclick="sendReturnWarning(${b.id})" class="w-5 h-5 rounded bg-blue-50 border border-blue-200 text-blue-600 inline-flex items-center justify-center hover:bg-blue-100" title="Kirim Surat Teguran Email">
-              <span class="material-symbols-outlined text-[13px]">mail</span>
-            </button>
+          <div class="text-[11px] text-gray-500 mt-0.5">
+            ${escapeHtml(b.borrower_email)}
           </div>
         </td>
+
         <td class="py-4 px-4">
           <span class="px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-gray-700 font-mono text-[11px] font-semibold">${escapeHtml(bookCode)}</span>
           <div class="font-bold text-gray-900 mt-1">${escapeHtml(bookTitle)}</div>
           <div class="text-gray-400 text-[11px] mt-0.5">✎ ${escapeHtml(bookAuthor)} • Th. ${escapeHtml(bookYear)}</div>
         </td>
+
         <td class="py-4 px-4">
           <div class="flex items-center justify-between max-w-[185px] text-[11px]">
             <span class="text-gray-400">Tgl Pinjam:</span>
@@ -485,28 +476,122 @@ function renderBookingRows(items) {
           </div>
           ${durationBadge}
         </td>
+
         <td class="py-4 px-4 text-center status-cell">
           ${statusBadge}
         </td>
-        <td class="py-4 px-5 text-right">
-          <div class="inline-flex items-center gap-1.5">
-            <button onclick="sendReturnWarning(${b.id})" class="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 inline-flex items-center justify-center transition-all" title="Kirim Peringatan Teguran (WA & Email)">
-              <span class="material-symbols-outlined text-[17px]">notifications_active</span>
+
+        <!-- KOLOM AKSI: DROPDOWN MENU / TOMBOL TITIK TIGA (SESUAI POIN 3) -->
+        <td class="py-4 px-5 text-right relative">
+          <div class="inline-block text-left relative">
+            <button onclick="toggleBookingActionMenu(event, ${b.id})" type="button" class="w-8 h-8 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 inline-flex items-center justify-center transition-all shadow-2xs font-bold" title="Pilihan Aksi">
+              <span class="material-symbols-outlined text-[19px]">more_vert</span>
             </button>
-            <button onclick="toggleReturnStatus(${b.id})" class="${toggleBtnClass}" title="${toggleBtnTitle}">
-              ${toggleBtnIcon}
-            </button>
-            <button onclick="printBookingReceipt(${b.id})" class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 inline-flex items-center justify-center transition-all" title="Cetak Surat Tanda Terima A4">
-              <span class="material-symbols-outlined text-[17px]">print</span>
-            </button>
-            <button onclick="deleteBookingRow(${b.id})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 inline-flex items-center justify-center transition-all" title="Hapus Data">
-              <span class="material-symbols-outlined text-[17px]">delete</span>
-            </button>
+            <div id="booking-menu-${b.id}" class="booking-action-dropdown hidden absolute right-0 mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-1.5 z-30 text-left fade-in">
+              <button onclick="openReminderModal(${b.id})" class="w-full px-3.5 py-2 text-xs text-amber-700 hover:bg-amber-50 flex items-center gap-2 font-medium transition-colors">
+                <span class="material-symbols-outlined text-[16px]">notifications_active</span> Kirim Peringatan
+              </button>
+              <button onclick="toggleReturnStatus(${b.id}); closeAllBookingMenus();" class="w-full px-3.5 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 font-medium transition-colors">
+                <span class="material-symbols-outlined text-[16px] text-emerald-600">${b.status === 'returned' ? 'undo' : 'check_circle'}</span> ${b.status === 'returned' ? 'Batal Kembali' : 'Tandai Dikembalikan'}
+              </button>
+              <button onclick="printBookingReceipt(${b.id}); closeAllBookingMenus();" class="w-full px-3.5 py-2 text-xs text-blue-700 hover:bg-blue-50 flex items-center gap-2 font-medium transition-colors">
+                <span class="material-symbols-outlined text-[16px]">print</span> Cetak Resi A4
+              </button>
+              <div class="border-t border-gray-100 my-1"></div>
+              <button onclick="deleteBookingRow(${b.id}); closeAllBookingMenus();" class="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium transition-colors">
+                <span class="material-symbols-outlined text-[16px]">delete</span> Hapus Data
+              </button>
+            </div>
           </div>
         </td>
       </tr>
     `;
   }).join('');
+}
+
+// Controller Dropdown Titik Tiga (⋮) & Modal Peringatan (WA / Email)
+function toggleBookingActionMenu(event, id) {
+  event.stopPropagation();
+  const menu = document.getElementById(`booking-menu-${id}`);
+  const isHidden = menu ? menu.classList.contains('hidden') : true;
+  closeAllBookingMenus();
+  if (menu && isHidden) {
+    menu.classList.remove('hidden');
+  }
+}
+
+function closeAllBookingMenus() {
+  document.querySelectorAll('.booking-action-dropdown').forEach(m => m.classList.add('hidden'));
+}
+
+document.addEventListener('click', () => {
+  closeAllBookingMenus();
+});
+
+function openReminderModal(id) {
+  closeAllBookingMenus();
+  const b = cachedBookings.find(item => item.id === id);
+  if (!b) return;
+  selectedBookingForReminder = b;
+
+  const nameEl = document.getElementById('warnModalName');
+  const bookEl = document.getElementById('warnModalBook');
+  const dueEl = document.getElementById('warnModalDue');
+  const statusEl = document.getElementById('warnModalStatus');
+
+  if (nameEl) nameEl.textContent = b.borrower_name;
+  if (bookEl) bookEl.textContent = b.book ? b.book.title : (b.book_title || 'Buku Perpustakaan');
+  if (dueEl) dueEl.textContent = formatDate(new Date(b.due_date));
+
+  const now = new Date();
+  const diffDays = Math.ceil((new Date(b.due_date).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  if (statusEl) {
+    if (diffDays < 0) {
+      statusEl.textContent = `Terlambat ${Math.abs(diffDays)} Hari (Lewat 21 Hari)`;
+      statusEl.className = 'font-bold text-rose-600';
+    } else {
+      statusEl.textContent = `Tersisa ${diffDays} Hari`;
+      statusEl.className = 'font-bold text-blue-600';
+    }
+  }
+
+  const btnWA = document.getElementById('btnWarnWhatsApp');
+  const btnEmail = document.getElementById('btnWarnEmail');
+
+  if (btnWA) {
+    btnWA.onclick = () => {
+      sendReminderDirect('whatsapp', b);
+    };
+  }
+  if (btnEmail) {
+    btnEmail.onclick = () => {
+      sendReminderDirect('email', b);
+    };
+  }
+
+  toggleModal('modalPeringatanBooking', true);
+}
+
+function sendReminderDirect(channel, b) {
+  const bookTitle = b.book ? b.book.title : (b.book_title || 'Buku Perpustakaan');
+  const dueDateStr = formatDate(new Date(b.due_date));
+
+  if (channel === 'whatsapp') {
+    let phone = (b.borrower_phone || '').replace(/[^0-9]/g, '');
+    if (phone.startsWith('0')) phone = '62' + phone.substring(1);
+    const msg = `*PEMBERITAHUAN PERPUSTAKAAN LION BPK RI LAMPUNG*\n\nYth. Bapak/Ibu *${b.borrower_name}*,\n\nKami menginformasikan masa peminjaman 21 hari buku:\n📖 *${bookTitle}*\nJatuh tempo: *${dueDateStr}*.\n\nMohon untuk segera mengembalikan buku atau mengonfirmasi status peminjaman kepada pustakawan.\n\nTerima kasih.`;
+    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    window.open(waUrl, '_blank');
+    toggleModal('modalPeringatanBooking', false);
+    showToast(`Mengarahkan ke WhatsApp peminjam (${b.borrower_name}).`);
+  } else if (channel === 'email') {
+    const subject = `Peringatan Jatuh Tempo Peminjaman Buku LION - BPK RI: ${bookTitle}`;
+    const body = `Yth. Bapak/Ibu ${b.borrower_name},\n\nKami menginformasikan batas waktu peminjaman 21 hari untuk buku:\n- Judul: ${bookTitle}\n- Tanggal Jatuh Tempo: ${dueDateStr}\n\nMohon kesediaan Bapak/Ibu untuk segera mengembalikan koleksi tersebut ke Perpustakaan LION BPK RI Perwakilan Provinsi Lampung.\n\nSalam hormat,\nPengelola Perpustakaan LION BPK RI Lampung`;
+    const mailtoUrl = `mailto:${encodeURIComponent(b.borrower_email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailtoUrl;
+    toggleModal('modalPeringatanBooking', false);
+    showToast(`Membuka aplikasi email untuk ${b.borrower_email}.`);
+  }
 }
 
 function filterBookings(status, btnEl) {
@@ -655,7 +740,8 @@ async function fetchVisits() {
     const json = await res.json();
     if (json.status !== 'success') return;
 
-    renderVisitRows(json.data);
+    cachedVisits = json.data || [];
+    renderVisitRows(cachedVisits);
   } catch (err) {
     console.error('Gagal mengambil jadwal kunjungan:', err);
   }
@@ -685,10 +771,18 @@ function renderVisitRows(items) {
 
     const hasLetter = v.visit_letter_path && v.visit_letter_path.trim() !== '';
 
+    // Tombol Lihat Surat Permohonan Kunjungan (Poin 5)
+    const viewLetterBtn = `
+      <button onclick="viewVisitLetter(${v.id})" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-semibold text-[11px] inline-flex items-center gap-1 transition-all" title="Lihat Surat Permohonan">
+        <span class="material-symbols-outlined text-[14px]">description</span> Lihat Surat
+      </button>
+    `;
+
     if (v.status === 'confirmed') {
       statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Terkonfirmasi</span>';
       actionBtn = `
         <div class="inline-flex items-center gap-1.5">
+          ${viewLetterBtn}
           <span class="text-emerald-700 font-semibold text-[11px] mr-1">✓ Disetujui</span>
           <button onclick="rejectVisit(${v.id})" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition-all">
             <span class="material-symbols-outlined text-[14px]">block</span> Tolak
@@ -697,26 +791,32 @@ function renderVisitRows(items) {
       `;
     } else if (v.status === 'rejected') {
       statusBadge = '<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-bold text-[11px]">Ditolak</span>';
-      actionBtn = `<span class="text-red-700 font-semibold text-[11px]">✕ Pengajuan Ditolak</span>`;
+      actionBtn = `
+        <div class="inline-flex items-center gap-1.5">
+          ${viewLetterBtn}
+          <span class="text-red-700 font-semibold text-[11px]">✕ Ditolak</span>
+        </div>
+      `;
     } else {
       // Pending
       let verifyBtn = '';
       if (hasLetter) {
         verifyBtn = `
           <button onclick="verifyVisit(${v.id})" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] inline-flex items-center gap-1 shadow-xs transition-all">
-            <span class="material-symbols-outlined text-[14px]">check_circle</span> Verifikasi
+            <span class="material-symbols-outlined text-[14px]">check_circle</span> Setujui
           </button>
         `;
       } else {
         verifyBtn = `
           <button disabled class="px-3 py-1 rounded-lg bg-gray-200 text-gray-400 font-semibold text-[11px] inline-flex items-center gap-1 cursor-not-allowed" title="Surat Kunjungan belum diunggah pemohon">
-            <span class="material-symbols-outlined text-[14px]">lock</span> Verifikasi
+            <span class="material-symbols-outlined text-[14px]">lock</span> Setujui
           </button>
         `;
       }
 
       actionBtn = `
         <div class="inline-flex items-center gap-1.5">
+          ${viewLetterBtn}
           ${verifyBtn}
           <button onclick="rejectVisit(${v.id})" class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition-all">
             <span class="material-symbols-outlined text-[14px]">cancel</span> Tolak
@@ -748,22 +848,51 @@ function renderVisitRows(items) {
   }).join('');
 }
 
+// Verifikasi Jadwal Kunjungan (HAPUS REDIRECT WA SESUAI POIN 5)
 async function verifyVisit(id) {
   try {
     const res = await fetch(`/api/v1/visits/${id}/confirm`, { method: 'PATCH' });
     const json = await res.json();
     if (res.ok && json.status === 'success') {
-      showToast(json.message);
-      if (json.wa_link) {
-        window.open(json.wa_link, '_blank');
-      }
+      showToast('Permohonan jadwal kunjungan telah disetujui.');
+      // CATATAN: Redirect WhatsApp telah dihilangkan sesuai instruksi Poin 5.
       fetchVisits();
+      fetchDashboardMetrics();
     } else {
       showToast(json.message || 'Gagal memverifikasi kunjungan.', 'error');
     }
   } catch (err) {
     showToast('Terjadi kesalahan jaringan.', 'error');
   }
+}
+
+// Pratinjau Surat Permohonan Kunjungan (Poin 5)
+function viewVisitLetter(id) {
+  const v = cachedVisits.find(item => item.id === id);
+  if (!v) return;
+
+  const instansiEl = document.getElementById('suratModalInstansi');
+  const perihalEl = document.getElementById('suratModalPerihal');
+  const nomorEl = document.getElementById('suratModalNomor');
+  const jadwalEl = document.getElementById('suratModalJadwal');
+  const ruanganEl = document.getElementById('suratModalRuangan');
+  const pjEl = document.getElementById('suratModalPj');
+  const keperluanEl = document.getElementById('suratModalKeperluan');
+  const ttdEl = document.getElementById('suratModalTtd');
+
+  const vDate = new Date(v.visit_date);
+  const jadwalStr = `${formatDate(vDate)} (${v.time_slot || '09:00 WIB'})`;
+
+  if (instansiEl) instansiEl.textContent = v.institution_name || 'INSTANSI PEMOHON';
+  if (perihalEl) perihalEl.textContent = `Perihal: Permohonan Kunjungan & Audiensi Perpustakaan - ${v.purpose || 'Riset/Studi Banding'}`;
+  if (nomorEl) nomorEl.textContent = `Nomor Agenda: REG-KNJ/${v.id}/BPK-LPG/2026`;
+  if (jadwalEl) jadwalEl.textContent = jadwalStr;
+  if (ruanganEl) ruanganEl.textContent = v.room_location || 'Ruang Baca LION';
+  if (pjEl) pjEl.textContent = v.person_in_charge || '-';
+  if (keperluanEl) keperluanEl.textContent = v.purpose || '-';
+  if (ttdEl) ttdEl.textContent = `${v.person_in_charge || 'Penanggung Jawab'} (${v.institution_name || 'Instansi'})`;
+
+  toggleModal('modalLihatSuratKunjungan', true);
 }
 
 async function rejectVisit(id) {
@@ -780,6 +909,7 @@ async function rejectVisit(id) {
     if (res.ok && json.status === 'success') {
       showToast(json.message);
       fetchVisits();
+      fetchDashboardMetrics();
     } else {
       showToast(json.message || 'Gagal menolak kunjungan.', 'error');
     }
@@ -808,6 +938,7 @@ async function addVisitRow(form) {
         person_in_charge: pj,
         purpose: keperluan,
         room_location: ruangan,
+        visit_letter_path: 'surat_permohonan_' + Date.now() + '.pdf',
       }),
     });
 
@@ -817,6 +948,7 @@ async function addVisitRow(form) {
       form.reset();
       toggleModal('modal-input-kunjungan', false);
       fetchVisits();
+      fetchDashboardMetrics();
     } else {
       showToast(json.message || 'Gagal menambahkan kunjungan.', 'error');
     }
@@ -825,7 +957,7 @@ async function addVisitRow(form) {
   }
 }
 
-// 8. Modul Master Katalog Buku Fisik (Phase 5)
+// 8. Modul Master Katalog Buku Fisik (Sesuai Layout Gambar 1 & Gambar 2)
 async function fetchBooks(category = 'all', query = '') {
   const tbody = document.getElementById('katalog-buku-tbody');
   if (!tbody) return;
@@ -840,12 +972,14 @@ async function fetchBooks(category = 'all', query = '') {
     const json = await res.json();
     if (json.status !== 'success') return;
 
-    renderBookRows(json.data);
+    cachedBooks = json.data || [];
+    renderBookRows(cachedBooks);
   } catch (err) {
     console.error('Gagal memuat katalog buku:', err);
   }
 }
 
+// Render Tabel Katalog Buku (SESUAI PERSIS STRUKTUR KOLOM PADA GAMBAR 1)
 function renderBookRows(items) {
   const tbody = document.getElementById('katalog-buku-tbody');
   if (!tbody) return;
@@ -853,48 +987,76 @@ function renderBookRows(items) {
   if (!items || items.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" class="py-8 text-center text-gray-400">Belum ada koleksi buku pada kategori ini.</td>
+        <td colspan="8" class="py-8 text-center text-gray-400">Belum ada koleksi buku pada kategori ini.</td>
       </tr>
     `;
     return;
   }
 
   tbody.innerHTML = items.map((book, idx) => {
-    const num = String(idx + 1).padStart(2, '0');
-    const catName = book.category ? book.category.name : 'Umum';
-
-    // Badge Kategori
-    let catBadgeColor = 'bg-amber-100 text-amber-900';
-    if (catName.includes('Hukum')) catBadgeColor = 'bg-blue-100 text-blue-900';
-    else if (catName.includes('Teknologi')) catBadgeColor = 'bg-purple-100 text-purple-900';
-    else if (catName.includes('Manajemen')) catBadgeColor = 'bg-emerald-100 text-emerald-900';
-
-    const stockText = book.stock_available > 0
-      ? `<span class="text-emerald-700 font-semibold book-stock">Tersedia (${book.stock_available} Eks)</span>`
-      : `<span class="text-secondary font-semibold book-stock">Dipinjam (0 Eks)</span>`;
+    const num = idx + 1;
+    const catName = book.category ? book.category.name : 'Audit Keuangan';
+    const coverSrc = book.cover_url || '/assets/images/default-book.png';
+    const editionText = book.edition || 'Cetakan ke-1';
+    const publisherText = book.publisher || 'BPK RI Lampung';
+    const isbnText = book.isbn || '-';
+    const ddcText = book.ddc_code || '-';
+    
+    // Status Stok Hijau Sesuai Gambar 1
+    const stockBadge = book.stock_available > 0
+      ? `<span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs inline-flex items-center">${book.stock_available} Tersedia</span>`
+      : `<span class="px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs inline-flex items-center">0 Tersedia</span>`;
 
     return `
-      <tr data-id="${book.id}" data-category="${escapeHtml(catName)}" class="book-row hover:bg-surface-container-low/60 transition-colors">
-        <td class="py-4 px-4 text-center font-bold text-gray-500">${num}</td>
-        <td class="py-4 px-4">
-          <div class="font-serif-title text-sm font-bold text-primary book-title">${escapeHtml(book.title)}</div>
-          <div class="font-semibold mt-0.5 book-author">${escapeHtml(book.author)}</div>
+      <tr data-id="${book.id}" class="hover:bg-gray-50/70 transition-colors">
+        <!-- 1. NO -->
+        <td class="py-4 px-4 text-center font-bold text-gray-400">${num}</td>
+
+        <!-- 2. COVER (Thumbnail rounded) -->
+        <td class="py-4 px-4 text-center">
+          <img src="${escapeHtml(coverSrc)}" alt="Cover" class="w-10 h-12 object-cover rounded-md shadow-xs border border-gray-200 mx-auto" onerror="this.onerror=null; this.src='/static/images/default-book.png';">
         </td>
+
+        <!-- 3. JUDUL BUKU & PENGARANG -->
         <td class="py-4 px-4">
-          <span class="px-2.5 py-1 rounded-full ${catBadgeColor} font-bold text-[11px] book-cat">${escapeHtml(catName)}</span>
+          <div class="font-bold text-gray-900 text-sm">${escapeHtml(book.title)}</div>
+          <div class="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">person</span> ${escapeHtml(book.author)}
+          </div>
         </td>
+
+        <!-- 4. CALL NUMBER / NO BUKU -->
+        <td class="py-4 px-4 text-center">
+          <span class="px-3 py-1 rounded-md bg-gray-100 text-gray-800 font-mono text-xs font-semibold">${escapeHtml(ddcText)}</span>
+        </td>
+
+        <!-- 5. EDISI / PENERBIT -->
         <td class="py-4 px-4">
-          <span class="px-2 py-1 rounded bg-surface-container text-primary font-mono font-bold book-ddc">${escapeHtml(book.ddc_code || '-')}</span>
-          <div class="text-gray-500 mt-1">${escapeHtml(book.shelf_location || 'Rak Utama')}</div>
+          <div class="text-xs"><strong class="text-gray-900 font-bold">Ed:</strong> ${escapeHtml(editionText)}</div>
+          <div class="text-xs text-gray-500 mt-0.5">${escapeHtml(publisherText)}</div>
         </td>
+
+        <!-- 6. SUBJEK / ISBN -->
         <td class="py-4 px-4">
-          <div class="font-bold">BMN: ${escapeHtml(book.bmn_code || '-')}</div>
-          ${stockText}
+          <div class="text-xs font-bold text-amber-800">${escapeHtml(catName)}</div>
+          <div class="text-[11px] text-gray-400 font-mono mt-0.5">ISBN: ${escapeHtml(isbnText)}</div>
         </td>
-        <td class="py-4 px-4 text-right">
-          <button onclick="openEditBookModal(${book.id})" class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-primary hover:text-white text-primary font-semibold text-[11px] inline-flex items-center gap-1 transition-all">
-            <span class="material-symbols-outlined text-[15px]">edit</span> Edit
-          </button>
+
+        <!-- 7. STOK (Pill Hijau) -->
+        <td class="py-4 px-4 text-center">
+          ${stockBadge}
+        </td>
+
+        <!-- 8. AKSI (Tombol Edit Biru & Hapus Merah Sesuai Gambar 1) -->
+        <td class="py-4 px-4 text-center">
+          <div class="inline-flex items-center gap-2">
+            <button onclick="openEditBookModal(${book.id})" class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-600 inline-flex items-center justify-center transition-all" title="Edit Buku">
+              <span class="material-symbols-outlined text-[17px]">edit_square</span>
+            </button>
+            <button onclick="deleteBookRow(${book.id})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 inline-flex items-center justify-center transition-all" title="Hapus Buku">
+              <span class="material-symbols-outlined text-[17px]">delete</span>
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -920,40 +1082,78 @@ function filterBooksByCategory(category, btnEl) {
   fetchBooks(category);
 }
 
-async function openEditBookModal(bookId) {
+// Buka Modal Edit Buku (Mengisi Seluruh Field Sesuai Gambar 2)
+function openEditBookModal(bookId) {
   currentEditingBookId = bookId;
-  try {
-    const row = document.querySelector(`.book-row[data-id="${bookId}"]`);
-    if (!row) return;
+  const book = cachedBooks.find(b => b.id === bookId);
+  if (!book) return;
 
-    document.getElementById('editBookTitle').value = row.querySelector('.book-title').textContent.trim();
-    document.getElementById('editBookAuthor').value = row.querySelector('.book-author').textContent.trim();
-    
-    const cat = row.getAttribute('data-category');
-    const catSelect = document.getElementById('editBookCategory');
-    if (catSelect) {
-      if (cat.includes('Keuangan')) catSelect.value = 'Keuangan';
-      else if (cat.includes('Hukum')) catSelect.value = 'Hukum';
-      else if (cat.includes('Teknologi')) catSelect.value = 'Teknologi Informasi';
-      else if (cat.includes('Manajemen')) catSelect.value = 'Manajemen';
-    }
-
-    document.getElementById('editBookDdc').value = row.querySelector('.book-ddc').textContent.trim();
-    document.getElementById('editBookStock').value = row.querySelector('.book-stock').textContent.trim();
-
-    toggleModal('modalEditBuku', true);
-  } catch (err) {
-    console.error('Gagal membuka modal edit:', err);
+  document.getElementById('editBookTitle').value = book.title || '';
+  document.getElementById('editBookDdc').value = book.ddc_code || '';
+  document.getElementById('editBookAuthor').value = book.author || '';
+  
+  const catSelect = document.getElementById('editBookCategory');
+  if (catSelect) {
+    const catName = book.category ? book.category.name : '';
+    if (catName.includes('Hukum')) catSelect.value = 'Hukum';
+    else if (catName.includes('Teknologi')) catSelect.value = 'Teknologi Informasi';
+    else if (catName.includes('Manajemen')) catSelect.value = 'Manajemen';
+    else if (catName.includes('Pemeriksaan')) catSelect.value = 'Pemeriksaan & Audit';
+    else catSelect.value = 'Keuangan';
   }
+
+  document.getElementById('editBookStock').value = book.stock_total || book.stock_available || 1;
+  document.getElementById('editBookEdition').value = book.edition || 'Cetakan ke-1';
+  document.getElementById('editBookPublisher').value = book.publisher || '';
+  document.getElementById('editBookIsbn').value = book.isbn || '';
+  document.getElementById('editBookLanguage').value = book.language || 'Indonesia';
+  document.getElementById('editBookYear').value = book.publish_year || '2026';
+  document.getElementById('editBookDesc').value = book.physical_desc || '250 Halaman ; 24 cm.';
+  document.getElementById('editBookCoverUrl').value = book.cover_url || '';
+
+  const fileInput = document.getElementById('editBookCoverFile');
+  if (fileInput) fileInput.value = '';
+
+  toggleModal('modalEditBuku', true);
 }
 
+// Simpan Perubahan Edit Buku ke Database (Permanen)
 async function saveEditedBook() {
   if (!currentEditingBookId) return;
 
   const title = document.getElementById('editBookTitle').value.trim();
+  const ddc = document.getElementById('editBookDdc').value.trim();
   const author = document.getElementById('editBookAuthor').value.trim();
   const categoryName = document.getElementById('editBookCategory').value;
-  const ddc = document.getElementById('editBookDdc').value.trim();
+  const stock = parseInt(document.getElementById('editBookStock').value, 10) || 1;
+  const edition = document.getElementById('editBookEdition').value.trim();
+  const publisher = document.getElementById('editBookPublisher').value.trim();
+  const isbn = document.getElementById('editBookIsbn').value.trim();
+  const language = document.getElementById('editBookLanguage').value.trim();
+  const year = document.getElementById('editBookYear').value.trim();
+  const desc = document.getElementById('editBookDesc').value.trim();
+  let coverUrl = document.getElementById('editBookCoverUrl').value;
+
+  // Handle Unggah Cover Baru jika dipilih
+  const fileInput = document.getElementById('editBookCoverFile');
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    const formData = new FormData();
+    formData.append('cover', fileInput.files[0]);
+    try {
+      const upRes = await fetch('/api/v1/books/upload-cover', {
+        method: 'POST',
+        body: formData,
+      });
+      if (upRes.ok) {
+        const upJson = await upRes.json();
+        if (upJson.status === 'success' && upJson.cover_url) {
+          coverUrl = upJson.cover_url;
+        }
+      }
+    } catch (e) {
+      console.warn('Gagal mengunggah berkas cover:', e);
+    }
+  }
 
   try {
     const res = await fetch(`/api/v1/books/${currentEditingBookId}`, {
@@ -961,19 +1161,127 @@ async function saveEditedBook() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title,
+        ddc_code: ddc,
         author,
         category_name: categoryName,
-        ddc_code: ddc,
+        stock_total: stock,
+        stock_available: stock,
+        edition,
+        publisher,
+        isbn,
+        language,
+        publish_year: year,
+        physical_desc: desc,
+        cover_url: coverUrl,
       }),
     });
 
     const json = await res.json();
     if (res.ok && json.status === 'success') {
       toggleModal('modalEditBuku', false);
-      showToast('Perubahan metadata buku berhasil disimpan.');
+      showToast('Perubahan data buku fisik berhasil diperbarui di database.');
       fetchBooks(currentBookCategory);
+      fetchDashboardMetrics();
     } else {
       showToast(json.message || 'Gagal menyimpan perubahan.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
+// Buka Modal Tambah Buku Baru
+function openAddBookModal() {
+  const form = document.querySelector('#modalTambahBuku form');
+  if (form) form.reset();
+  toggleModal('modalTambahBuku', true);
+}
+
+// Submit Tambah Buku Baru ke Database (Permanen)
+async function submitNewBook() {
+  const title = document.getElementById('addBookTitle').value.trim();
+  const ddc = document.getElementById('addBookDdc').value.trim();
+  const author = document.getElementById('addBookAuthor').value.trim();
+  const categoryName = document.getElementById('addBookCategory').value;
+  const stock = parseInt(document.getElementById('addBookStock').value, 10) || 1;
+  const edition = document.getElementById('addBookEdition').value.trim();
+  const publisher = document.getElementById('addBookPublisher').value.trim();
+  const isbn = document.getElementById('addBookIsbn').value.trim();
+  const language = document.getElementById('addBookLanguage').value.trim();
+  const year = document.getElementById('addBookYear').value.trim();
+  const desc = document.getElementById('addBookDesc').value.trim();
+  let coverUrl = '/assets/images/default-book.png';
+
+  const fileInput = document.getElementById('addBookCoverFile');
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    const formData = new FormData();
+    formData.append('cover', fileInput.files[0]);
+    try {
+      const upRes = await fetch('/api/v1/books/upload-cover', {
+        method: 'POST',
+        body: formData,
+      });
+      if (upRes.ok) {
+        const upJson = await upRes.json();
+        if (upJson.status === 'success' && upJson.cover_url) {
+          coverUrl = upJson.cover_url;
+        }
+      }
+    } catch (e) {
+      console.warn('Gagal mengunggah berkas cover:', e);
+    }
+  }
+
+  try {
+    const res = await fetch('/api/v1/books', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title,
+        ddc_code: ddc,
+        author,
+        category_name: categoryName,
+        stock_total: stock,
+        stock_available: stock,
+        edition,
+        publisher,
+        isbn,
+        language,
+        publish_year: year,
+        physical_desc: desc,
+        cover_url: coverUrl,
+      }),
+    });
+
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      toggleModal('modalTambahBuku', false);
+      showToast('Buku baru berhasil ditambahkan ke katalog inventaris.');
+      fetchBooks(currentBookCategory);
+      fetchDashboardMetrics();
+    } else {
+      showToast(json.message || 'Gagal menambahkan buku baru.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
+// Hapus Buku Fisik dari Database (Poin 1 & 6)
+async function deleteBookRow(bookId) {
+  const book = cachedBooks.find(b => b.id === bookId);
+  const title = book ? book.title : 'buku ini';
+  if (!confirm(`Apakah Anda yakin ingin menghapus "${title}" dari katalog perpustakaan?`)) return;
+
+  try {
+    const res = await fetch(`/api/v1/books/${bookId}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast('Buku berhasil dihapus dari database katalog.');
+      fetchBooks(currentBookCategory);
+      fetchDashboardMetrics();
+    } else {
+      showToast(json.message || 'Gagal menghapus buku.', 'error');
     }
   } catch (err) {
     showToast('Terjadi kesalahan jaringan.', 'error');

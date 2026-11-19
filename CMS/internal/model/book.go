@@ -16,6 +16,9 @@ type Book struct {
 	Author         string         `gorm:"size:255;not null" json:"author"`
 	Publisher      string         `gorm:"size:255" json:"publisher"`
 	PublishYear    string         `gorm:"size:10" json:"publish_year"`
+	Edition        string         `gorm:"size:128" json:"edition"`
+	Language       string         `gorm:"size:64;default:'Indonesia'" json:"language"`
+	PhysicalDesc   string         `gorm:"size:255" json:"physical_desc"`
 	DdcCode        string         `gorm:"size:64;index" json:"ddc_code"` // Call Number (DDC)
 	BmnCode        string         `gorm:"size:64;index" json:"bmn_code"` // Kode Inventaris BMN
 	Synopsis       string         `gorm:"type:text" json:"synopsis"`

@@ -19,6 +19,7 @@ func SetupRouter() *gin.Engine {
 
 	// Serve Static Assets & HTML Templates
 	r.Static("/static", "./web/static")
+	r.Static("/assets", "./web/static")
 	r.LoadHTMLGlob("web/templates/*")
 
 	// 1. Web View CMS Route
@@ -113,6 +114,7 @@ func SetupRouter() *gin.Engine {
 				books.POST("", bookHandler.Create)
 				books.PUT("/:id", bookHandler.Update)
 				books.DELETE("/:id", bookHandler.Delete)
+				books.POST("/upload-cover", bookHandler.UploadCover)
 			}
 			protected.GET("/categories", bookHandler.ListCategories)
 
