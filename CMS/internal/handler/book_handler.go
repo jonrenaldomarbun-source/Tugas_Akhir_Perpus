@@ -1,0 +1,252 @@
+package handler
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+
+	"CMS/config"
+	"CMS/internal/model"
+
+	"github.com/gin-gonic/gin"
+)
+
+type BookHandler struct{}
+
+func NewBookHandler() *BookHandler {
+	return &BookHandler{}
+}
+
+type BookDTO struct {
+	CategoryID     uint   `json:"category_id"`
+	CategoryName   string `json:"category_name"`
+	CollectionType string `json:"collection_type"`
+	Title          string `json:"title" binding:"required"`
+	Author         string `json:"author" binding:"required"`
+	Publisher      string `json:"publisher"`
+	PublishYear    string `json:"publish_year"`
+	DdcCode        string `json:"ddc_code" binding:"required"`
+	BmnCode        string `json:"bmn_code"`
+	Synopsis       string `json:"synopsis"`
+	StockTotal     int    `json:"stock_total"`
+	StockAvailable int    `json:"stock_available"`
+	ShelfLocation  string `json:"shelf_location"`
+}
+
+// List mengambil katalog buku fisik dengan filter kategori & pencarian
+func (h *BookHandler) List(c *gin.Context) {
+	db := config.DB
+	query := db.Model(&model.Book{}).Preload("Category")
+
+	catParam := c.Query("category")
+	if catParam != "" && catParam != "all" {
+		query = query.Joins("JOIN categories ON categories.id = books.category_id").
+			Where("categories.name LIKE ? OR categories.code = ?", "%"+catParam+"%", catParam)
+	}
+
+	search := c.Query("search")
+	if search != "" {
+		searchTerm := "%" + strings.ToLower(search) + "%"
+		query = query.Where("LOWER(title) LIKE ? OR LOWER(author) LIKE ? OR LOWER(ddc_code) LIKE ? OR LOWER(bmn_code) LIKE ?",
+			searchTerm, searchTerm, searchTerm, searchTerm)
+	}
+
+	var books []model.Book
+	err := query.Order("books.id ASC").Find(&books).Error
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal mengambil katalog buku: " + err.Error(),
+		})
+		return
+	}
+
+	// Agregasi jumlah buku per kategori utama
+	var countAll, countKeu, countHkm, countTI, countMnj int64
+	db.Model(&model.Book{}).Count(&countAll)
+	db.Model(&model.Book{}).Joins("JOIN categories ON categories.id = books.category_id").Where("categories.code = ?", "KEU").Count(&countKeu)
+	db.Model(&model.Book{}).Joins("JOIN categories ON categories.id = books.category_id").Where("categories.code = ?", "HKM").Count(&countHkm)
+	db.Model(&model.Book{}).Joins("JOIN categories ON categories.id = books.category_id").Where("categories.code = ?", "TI").Count(&countTI)
+	db.Model(&model.Book{}).Joins("JOIN categories ON categories.id = books.category_id").Where("categories.code = ?", "MNJ").Count(&countMnj)
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data":   books,
+		"counts": gin.H{
+			"all":        countAll,
+			"keuangan":   countKeu,
+			"hukum":      countHkm,
+			"ti":         countTI,
+			"manajemen":  countMnj,
+		},
+	})
+}
+
+// ListCategories mengambil master 11 kategori resmi BPK beserta jumlah bukunya
+func (h *BookHandler) ListCategories(c *gin.Context) {
+	var categories []model.Category
+	if err := config.DB.Preload("Books").Find(&categories).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal mengambil kategori"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data":   categories,
+	})
+}
+
+// Create menambahkan buku fisik baru
+func (h *BookHandler) Create(c *gin.Context) {
+	var req BookDTO
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"status":  "error",
+			"message": "Validasi gagal: Judul, pengarang, dan DDC wajib diisi",
+		})
+		return
+	}
+
+	catID := req.CategoryID
+	if catID == 0 && req.CategoryName != "" {
+		var cat model.Category
+		if err := config.DB.Where("name LIKE ? OR code = ?", "%"+req.CategoryName+"%", req.CategoryName).First(&cat).Error; err == nil {
+			catID = cat.ID
+		}
+	}
+	if catID == 0 {
+		var defaultCat model.Category
+		config.DB.First(&defaultCat)
+		catID = defaultCat.ID
+	}
+
+	stockTotal := req.StockTotal
+	if stockTotal < 1 {
+		stockTotal = 1
+	}
+	stockAvail := req.StockAvailable
+	if stockAvail < 0 {
+		stockAvail = stockTotal
+	}
+
+	bmn := req.BmnCode
+	if bmn == "" {
+		bmn = "301.99"
+	}
+
+	book := model.Book{
+		CategoryID:     catID,
+		CollectionType: "buku_tercetak",
+		Title:          req.Title,
+		Author:         req.Author,
+		Publisher:      req.Publisher,
+		PublishYear:    req.PublishYear,
+		DdcCode:        req.DdcCode,
+		BmnCode:        bmn,
+		Synopsis:       req.Synopsis,
+		StockTotal:     stockTotal,
+		StockAvailable: stockAvail,
+		ShelfLocation:  req.ShelfLocation,
+	}
+
+	if err := config.DB.Create(&book).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menambahkan buku: " + err.Error()})
+		return
+	}
+
+	config.DB.Preload("Category").First(&book, book.ID)
+
+	c.JSON(http.StatusCreated, gin.H{
+		"status":  "success",
+		"message": "Buku baru berhasil ditambahkan ke katalog fisik",
+		"data":    book,
+	})
+}
+
+// Update mengubah data metadata buku fisik
+func (h *BookHandler) Update(c *gin.Context) {
+	idParam := c.Param("id")
+	id, err := strconv.ParseUint(idParam, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID tidak valid"})
+		return
+	}
+
+	var book model.Book
+	if err := config.DB.First(&book, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Buku tidak ditemukan"})
+		return
+	}
+
+	var req BookDTO
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Format data tidak valid"})
+		return
+	}
+
+	if req.Title != "" {
+		book.Title = req.Title
+	}
+	if req.Author != "" {
+		book.Author = req.Author
+	}
+	if req.DdcCode != "" {
+		book.DdcCode = req.DdcCode
+	}
+	if req.BmnCode != "" {
+		book.BmnCode = req.BmnCode
+	}
+	if req.ShelfLocation != "" {
+		book.ShelfLocation = req.ShelfLocation
+	}
+	if req.StockTotal > 0 {
+		book.StockTotal = req.StockTotal
+	}
+	if req.StockAvailable >= 0 {
+		book.StockAvailable = req.StockAvailable
+	}
+
+	// Update Kategori bila diberikan
+	if req.CategoryID > 0 {
+		book.CategoryID = req.CategoryID
+	} else if req.CategoryName != "" {
+		var cat model.Category
+		if err := config.DB.Where("name LIKE ? OR code = ?", "%"+req.CategoryName+"%", req.CategoryName).First(&cat).Error; err == nil {
+			book.CategoryID = cat.ID
+		}
+	}
+
+	if err := config.DB.Save(&book).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menyimpan perubahan: " + err.Error()})
+		return
+	}
+
+	config.DB.Preload("Category").First(&book, book.ID)
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Metadata buku fisik berhasil diperbarui",
+		"data":    book,
+	})
+}
+
+// Delete menghapus satu buku dari inventaris
+func (h *BookHandler) Delete(c *gin.Context) {
+	idParam := c.Param("id")
+	id, err := strconv.ParseUint(idParam, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID tidak valid"})
+		return
+	}
+
+	if err := config.DB.Delete(&model.Book{}, id).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menghapus buku"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Buku telah dihapus dari inventaris katalog",
+	})
+}
+

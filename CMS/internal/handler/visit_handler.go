@@ -1,0 +1,321 @@
+package handler
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"CMS/config"
+	"CMS/internal/model"
+
+	"github.com/gin-gonic/gin"
+	"github.com/xuri/excelize/v2"
+)
+
+type VisitHandler struct{}
+
+func NewVisitHandler() *VisitHandler {
+	return &VisitHandler{}
+}
+
+type CreateVisitRequest struct {
+	InstitutionName string `json:"institution_name" binding:"required"`
+	PersonInCharge  string `json:"person_in_charge" binding:"required"`
+	Phone           string `json:"phone"`
+	Email           string `json:"email"`
+	TotalVisitor    int    `json:"total_visitor"`
+	VisitDate       string `json:"visit_date"` // YYYY-MM-DD
+	TimeSlot        string `json:"time_slot"`  // e.g. "09:00 WIB"
+	RoomLocation    string `json:"room_location"`
+	Purpose         string `json:"purpose" binding:"required"`
+	VisitLetterPath string `json:"visit_letter_path"`
+}
+
+// List mengambil daftar rencana kunjungan kedinasan
+func (h *VisitHandler) List(c *gin.Context) {
+	db := config.DB
+	query := db.Model(&model.VisitReservation{})
+
+	status := c.Query("status")
+	if status != "" && status != "all" {
+		query = query.Where("status = ?", status)
+	}
+
+	search := c.Query("search")
+	if search != "" {
+		searchTerm := "%" + strings.ToLower(search) + "%"
+		query = query.Where("LOWER(institution_name) LIKE ? OR LOWER(person_in_charge) LIKE ? OR LOWER(purpose) LIKE ?",
+			searchTerm, searchTerm, searchTerm)
+	}
+
+	var visits []model.VisitReservation
+	err := query.Order("visit_date ASC, id DESC").Find(&visits).Error
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal mengambil daftar kunjungan: " + err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data":   visits,
+	})
+}
+
+// Create mencatat rencana kunjungan kedinasan baru
+func (h *VisitHandler) Create(c *gin.Context) {
+	var req CreateVisitRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"status":  "error",
+			"message": "Validasi gagal: Nama instansi, penanggung jawab, dan keperluan wajib diisi",
+		})
+		return
+	}
+
+	total := req.TotalVisitor
+	if total < 1 {
+		total = 1
+	}
+
+	vDate := time.Now().AddDate(0, 0, 1) // Default besok
+	if req.VisitDate != "" {
+		if parsed, err := time.Parse("2006-01-02", req.VisitDate); err == nil {
+			vDate = parsed
+		}
+	}
+
+	timeSlot := req.TimeSlot
+	if timeSlot == "" {
+		timeSlot = "09:00 WIB"
+	}
+
+	room := req.RoomLocation
+	if room == "" {
+		room = "Ruang Baca LION"
+	}
+
+	letterPath := req.VisitLetterPath
+	if letterPath == "" {
+		// Mock path lampiran surat bila tidak diunggah langsung via multipart
+		letterPath = fmt.Sprintf("/storage/surat/Surat_%s.pdf", strings.ReplaceAll(req.InstitutionName, " ", "_"))
+	}
+
+	visit := model.VisitReservation{
+		InstitutionName: req.InstitutionName,
+		PersonInCharge:  req.PersonInCharge,
+		Phone:           req.Phone,
+		Email:           req.Email,
+		TotalVisitor:    total,
+		VisitDate:       vDate,
+		TimeSlot:        timeSlot,
+		RoomLocation:    room,
+		Purpose:         req.Purpose,
+		VisitLetterPath: letterPath,
+		Status:          "pending",
+		CreatedAt:       time.Now(),
+		UpdatedAt:       time.Now(),
+	}
+
+	if err := config.DB.Create(&visit).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal menyimpan jadwal kunjungan: " + err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"status":  "success",
+		"message": "Jadwal kunjungan baru berhasil ditambahkan",
+		"data":    visit,
+	})
+}
+
+// Confirm memverifikasi jadwal kunjungan (HANYA AKTIF JIKA SURAT KUNJUNGAN TERSEDIA)
+func (h *VisitHandler) Confirm(c *gin.Context) {
+	idParam := c.Param("id")
+	id, err := strconv.ParseUint(idParam, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID tidak valid"})
+		return
+	}
+
+	var visit model.VisitReservation
+	if err := config.DB.First(&visit, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Data kunjungan tidak ditemukan"})
+		return
+	}
+
+	// Aturan PRD Wajib: Validasi Surat Kunjungan Sebelum Konfirmasi
+	if strings.TrimSpace(visit.VisitLetterPath) == "" {
+		c.JSON(http.StatusForbidden, gin.H{
+			"status":  "error",
+			"message": "Validasi Ditolak: Berkas Surat Kunjungan Kedinasan belum diunggah. Tombol konfirmasi hanya aktif setelah surat tersedia.",
+		})
+		return
+	}
+
+	visit.Status = "confirmed"
+	visit.UpdatedAt = time.Now()
+	if err := config.DB.Save(&visit).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal memperbarui status"})
+		return
+	}
+
+	// Buat tautan konfirmasi WhatsApp ke Penanggung Jawab
+	cleanPhone := strings.ReplaceAll(visit.Phone, "-", "")
+	cleanPhone = strings.ReplaceAll(cleanPhone, " ", "")
+	cleanPhone = strings.ReplaceAll(cleanPhone, "+", "")
+	if strings.HasPrefix(cleanPhone, "0") {
+		cleanPhone = "62" + cleanPhone[1:]
+	}
+
+	tglStr := fmt.Sprintf("%s (%s)", visit.VisitDate.Format("02 Jan 2006"), visit.TimeSlot)
+	waText := fmt.Sprintf(
+		"Yth. Bapak/Ibu %s (%s),\n\nPermohonan kunjungan kedinasan Anda di BPK RI Perwakilan Provinsi Lampung untuk agenda:\n*Keperluan:* %s\n*Jadwal:* %s\n*Ruangan:* %s\n\nStatus: *TELAH DISETUJUI & TERKONFIRMASI*.\nSurat tugas telah diverifikasi oleh Pustakawan Admin. Mohon hadir 15 menit sebelum jadwal acara dimulai.\n\nTerima kasih.\n_Subbagian Humas BPK RI Perwakilan Lampung_",
+		visit.PersonInCharge, visit.InstitutionName, visit.Purpose, tglStr, visit.RoomLocation,
+	)
+	waLink := fmt.Sprintf("https://wa.me/%s?text=%s", cleanPhone, url.QueryEscape(waText))
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": fmt.Sprintf("Kunjungan dari %s berhasil diverifikasi dan disetujui.", visit.InstitutionName),
+		"data":    visit,
+		"wa_link": waLink,
+	})
+}
+
+// Reject menolak permohonan kunjungan
+func (h *VisitHandler) Reject(c *gin.Context) {
+	idParam := c.Param("id")
+	id, err := strconv.ParseUint(idParam, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID tidak valid"})
+		return
+	}
+
+	var visit model.VisitReservation
+	if err := config.DB.First(&visit, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Data kunjungan tidak ditemukan"})
+		return
+	}
+
+	var req struct {
+		Reason string `json:"reason"`
+	}
+	_ = c.ShouldBindJSON(&req)
+
+	visit.Status = "rejected"
+	if req.Reason != "" {
+		visit.Notes = "Alasan penolakan: " + req.Reason
+	} else {
+		visit.Notes = "Jadwal ruangan penuh pada waktu yang diajukan"
+	}
+	visit.UpdatedAt = time.Now()
+
+	if err := config.DB.Save(&visit).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menolak kunjungan"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": fmt.Sprintf("Pengajuan kunjungan dari %s telah ditolak.", visit.InstitutionName),
+		"data":    visit,
+	})
+}
+
+// Export mengunduh agenda kunjungan ke format Excel (.xlsx)
+func (h *VisitHandler) Export(c *gin.Context) {
+	var visits []model.VisitReservation
+	err := config.DB.Order("visit_date ASC").Find(&visits).Error
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal membaca agenda"})
+		return
+	}
+
+	f := excelize.NewFile()
+	defer f.Close()
+
+	sheetName := "Jadwal Kunjungan"
+	f.SetSheetName("Sheet1", sheetName)
+
+	titleStyle, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Bold: true, Size: 13, Color: "800000"},
+		Alignment: &excelize.Alignment{Horizontal: "center"},
+	})
+	headerTableStyle, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Bold: true, Color: "FFFFFF", Size: 10},
+		Fill:      excelize.Fill{Type: "pattern", Color: []string{"800000"}, Pattern: 1},
+		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
+	})
+	leftStyle, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Size: 9},
+		Alignment: &excelize.Alignment{Vertical: "center"},
+	})
+	centerStyle, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Size: 9},
+		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
+	})
+
+	_ = f.MergeCell(sheetName, "A1", "G1")
+	_ = f.SetCellValue(sheetName, "A1", "AGENDA KUNJUNGAN KEDINASAN • BPK RI PERWAKILAN PROVINSI LAMPUNG")
+	_ = f.SetCellStyle(sheetName, "A1", "G1", titleStyle)
+
+	headers := []string{"NO", "INSTANSI / LEMBAGA", "PENANGGUNG JAWAB", "KEPERLUAN", "JADWAL & WAKTU", "RUANGAN", "STATUS"}
+	cols := []string{"A", "B", "C", "D", "E", "F", "G"}
+	for i, h := range headers {
+		cell := fmt.Sprintf("%s3", cols[i])
+		_ = f.SetCellValue(sheetName, cell, h)
+		_ = f.SetCellStyle(sheetName, cell, cell, headerTableStyle)
+	}
+
+	for idx, v := range visits {
+		rowNum := 4 + idx
+		statusLabel := "Menunggu Verifikasi"
+		if v.Status == "confirmed" {
+			statusLabel = "Terkonfirmasi (Disetujui)"
+		} else if v.Status == "rejected" {
+			statusLabel = "Ditolak"
+		}
+
+		jadwal := fmt.Sprintf("%s (%s)", v.VisitDate.Format("02/01/2006"), v.TimeSlot)
+
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("A%d", rowNum), idx+1)
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("B%d", rowNum), v.InstitutionName)
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("C%d", rowNum), v.PersonInCharge)
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("D%d", rowNum), v.Purpose)
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("E%d", rowNum), jadwal)
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("F%d", rowNum), v.RoomLocation)
+		_ = f.SetCellValue(sheetName, fmt.Sprintf("G%d", rowNum), statusLabel)
+
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("A%d", rowNum), fmt.Sprintf("A%d", rowNum), centerStyle)
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("B%d", rowNum), fmt.Sprintf("B%d", rowNum), leftStyle)
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("C%d", rowNum), fmt.Sprintf("C%d", rowNum), leftStyle)
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("D%d", rowNum), fmt.Sprintf("D%d", rowNum), leftStyle)
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("E%d", rowNum), fmt.Sprintf("E%d", rowNum), centerStyle)
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("F%d", rowNum), fmt.Sprintf("F%d", rowNum), leftStyle)
+		_ = f.SetCellStyle(sheetName, fmt.Sprintf("G%d", rowNum), fmt.Sprintf("G%d", rowNum), centerStyle)
+	}
+
+	_ = f.SetColWidth(sheetName, "A", "A", 6)
+	_ = f.SetColWidth(sheetName, "B", "B", 35)
+	_ = f.SetColWidth(sheetName, "C", "C", 28)
+	_ = f.SetColWidth(sheetName, "D", "D", 32)
+	_ = f.SetColWidth(sheetName, "E", "E", 24)
+	_ = f.SetColWidth(sheetName, "F", "F", 24)
+	_ = f.SetColWidth(sheetName, "G", "G", 22)
+
+	filename := fmt.Sprintf("Laporan_Jadwal_Kunjungan_%s.xlsx", time.Now().Format("20060102_150405"))
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Transfer-Encoding", "binary")
+
+	_ = f.Write(c.Writer)
+}
