@@ -381,8 +381,8 @@
                   <span id="dash-active-borrows" class="font-serif-title text-2xl font-bold text-on-surface">3</span>
                   <span class="text-xs text-gray-500">Buku</span>
                 </div>
-                <div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
-                  +12 minggu ini
+                <div id="dash-active-growth" class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+                  Sirkulasi Aktif
                 </div>
               </div>
             </div>
@@ -399,7 +399,7 @@
                   <span id="dash-overdue-count" class="font-serif-title text-2xl font-bold text-[#ba1a1a]">2</span>
                   <span class="text-xs text-gray-500">Eksemplar</span>
                 </div>
-                <div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-[#ba1a1a] text-[11px] font-semibold">
+                <div id="dash-overdue-badge" class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-[#ba1a1a] text-[11px] font-semibold">
                   Lewat 21 Hari
                 </div>
               </div>
@@ -453,7 +453,7 @@
                   <span id="dash-ikp-score" class="font-serif-title text-2xl font-bold text-on-surface">3.3</span>
                   <span class="text-xs text-gray-500">/ 5.0</span>
                 </div>
-                <div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-[#735c00] text-[11px] font-semibold">
+                <div id="dash-ikp-badge" class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-[#735c00] text-[11px] font-semibold">
                   13 Rating Masuk
                 </div>
               </div>
@@ -462,7 +462,7 @@
             <div class="bg-gradient-to-br from-surface-container-low to-white rounded-xl p-4 border border-gray-200 shadow-sm flex flex-col justify-between">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs text-gray-700 font-bold">Rekap 1-Klik</span>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-gray-200 font-semibold text-gray-700">Nov 2026</span>
+                <span id="dash-rekap-month" class="text-[10px] px-2 py-0.5 rounded bg-gray-200 font-semibold text-gray-700">Nov 2026</span>
               </div>
               <p class="text-[11px] text-gray-500 mb-3">Ekspor terpadu seluruh aktivitas</p>
               <button onclick="navigateTo('pusat-laporan')" class="w-full bg-[#800000] hover:bg-[#660000] text-white rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 shadow transition-all" type="button">
@@ -483,7 +483,10 @@
               <p class="text-xs text-on-surface-variant mt-1">Pencatatan data autentik buku tamu dan presensi kunjungan pemustaka harian.</p>
             </div>
             <div class="flex items-center gap-2.5">
-              <button onclick="exportAttendanceExcel()" class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-semibold hover:bg-primary flex items-center gap-1.5">
+              <button onclick="openAddAttendanceModal()" class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-semibold hover:bg-primary flex items-center gap-1.5 shadow-xs transition-all">
+                <span class="material-symbols-outlined text-[16px]">person_add</span> + Input Presensi
+              </button>
+              <button onclick="exportAttendanceExcel()" class="px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center gap-1.5 border border-surface-container-high transition-all">
                 <span class="material-symbols-outlined text-[16px]">table_view</span> Export Excel
               </button>
             </div>
@@ -500,24 +503,12 @@
                     <th class="py-3.5 px-5">ID / NIP / NIDN</th>
                     <th class="py-3.5 px-4">Metode Verifikasi</th>
                     <th class="py-3.5 px-5">Waktu Check-In</th>
+                    <th class="py-3.5 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-surface-container text-xs" id="attendance-table-body">
-                  <tr class="hover:bg-surface-container-low/60">
-                    <td class="py-4 px-4 text-center font-bold text-gray-500">01</td>
-                    <td class="py-4 px-5"><div class="font-bold text-on-surface">Rian Pratama, S.E., Ak., CA</div><div class="text-on-surface-variant">Pemeriksa Madya • BPK Lampung</div></td>
-                    <td class="py-4 px-4"><span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-semibold text-[11px]">Internal BPK</span></td>
-                    <td class="py-4 px-5 font-mono">19920815 201801 1 002</td>
-                    <td class="py-4 px-4"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-medium"><span class="material-symbols-outlined text-[14px]">face</span> Face Recognition</span></td>
-                    <td class="py-4 px-5"><div class="font-bold">08:14 WIB</div><div class="text-gray-500">Turnstile Gate #01</div></td>
-                  </tr>
-                  <tr class="hover:bg-surface-container-low/60">
-                    <td class="py-4 px-4 text-center font-bold text-gray-500">02</td>
-                    <td class="py-4 px-5"><div class="font-bold text-on-surface">Dr. Herman Santoso, M.Si</div><div class="text-on-surface-variant">Dosen Peneliti • FEB Universitas Lampung</div></td>
-                    <td class="py-4 px-4"><span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-semibold text-[11px]">Eksternal</span></td>
-                    <td class="py-4 px-5 font-mono">NIDN. 0014087102</td>
-                    <td class="py-4 px-4"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 font-medium"><span class="material-symbols-outlined text-[14px]">qr_code_scanner</span> QR Code Kios</span></td>
-                    <td class="py-4 px-5"><div class="font-bold">08:35 WIB</div><div class="text-gray-500">Kios Mandiri Lobby</div></td>
+                  <tr>
+                    <td colspan="7" class="py-8 text-center text-gray-400">Memuat catatan riwayat presensi kehadiran...</td>
                   </tr>
                 </tbody>
               </table>
@@ -706,7 +697,7 @@
               <h2 class="font-serif-title text-2xl font-bold text-on-surface">Koleksi PDF &amp; Katalog Digital</h2>
               <p class="text-xs text-on-surface-variant mt-1">Repositori naskah digital, LHP publik, jurnal tata kelola, dan e-book kedinasan dengan proteksi watermarking NIP otomatis.</p>
             </div>
-            <button onclick="showToast('Antarmuka Unggah Dokumen PDF Baru dibuka.')" class="px-5 py-2.5 rounded-full bg-inverse-surface text-inverse-on-surface hover:bg-on-surface text-xs font-semibold flex items-center gap-2">
+            <button onclick="openAddDigitalModal()" class="px-5 py-2.5 rounded-full bg-inverse-surface text-inverse-on-surface hover:bg-on-surface text-xs font-semibold flex items-center gap-2 shadow-xs transition-all">
               <span class="material-symbols-outlined text-[18px] text-tertiary-fixed-dim">upload_file</span> + Unggah PDF Baru
             </button>
           </div>
@@ -795,6 +786,9 @@
             <div class="p-5 md:px-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 class="text-base font-bold text-on-surface">Riwayat Penilaian</h3>
               <div class="flex items-center gap-2.5">
+                <button onclick="openAddSurveyModal()" class="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-all">
+                  <span class="material-symbols-outlined text-[16px]">add_reaction</span> + Catat Ulasan
+                </button>
                 <button onclick="deleteAllRatings()" class="px-4 py-2 rounded-lg bg-[#b91c1c] hover:bg-[#991b1b] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-all">
                   <span class="material-symbols-outlined text-[16px]">delete</span> Hapus Semua Rating
                 </button>
@@ -925,14 +919,19 @@
 
           <!-- RIWAYAT ARSIP REKAPITULASI BULAN-BULAN LALU -->
           <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col gap-5">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-amber-500 text-[24px]">history</span>
-                <h3 class="text-lg md:text-xl font-bold text-gray-900">Riwayat Arsip Rekapitulasi Bulan-Bulan Lalu</h3>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-amber-500 text-[24px]">history</span>
+                  <h3 class="text-lg md:text-xl font-bold text-gray-900">Riwayat Arsip Rekapitulasi Bulan-Bulan Lalu</h3>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">
+                  Riwayat bulan lalu tersimpan aman secara otomatis. Data detail dapat diunduh dalam format Excel (.csv) atau dihapus oleh admin.
+                </p>
               </div>
-              <p class="text-xs text-gray-500 mt-1">
-                Riwayat bulan lalu tersimpan aman secara otomatis. Data detail dapat diunduh dalam format Excel (.csv) atau dihapus oleh admin.
-              </p>
+              <button onclick="triggerGenerateArchive()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-all self-start shrink-0">
+                <span class="material-symbols-outlined text-[16px]">backup</span> + Arsipkan Bulan Berjalan
+              </button>
             </div>
 
             <div class="overflow-x-auto border border-gray-100 rounded-xl">
@@ -1309,29 +1308,45 @@
     </div>
   </div>
 
-  <!-- Modal: Input Kunjungan Baru -->
-  <div id="modal-input-kunjungan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+  <!-- ========================================================================= -->
+  <!-- MODAL: INPUT KUNJUNGAN BARU (DENGAN UNGGAH SURAT KEDINASAN RESMI)         -->
+  <!-- ========================================================================= -->
+  <div id="modal-input-kunjungan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
-        <h3 class="font-serif-title text-lg font-bold text-primary">Formulir Rencana Kunjungan Baru</h3>
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Formulir Rencana Kunjungan Baru</h3>
+          <p class="text-[11px] text-gray-500">Pencatatan agenda kunjungan kedinasan &amp; unggah berkas surat permohonan</p>
+        </div>
         <button onclick="toggleModal('modal-input-kunjungan', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
       </div>
-      <form onsubmit="event.preventDefault(); addVisitRow(this);" class="flex flex-col gap-3 text-xs">
+      <form onsubmit="event.preventDefault(); addVisitRow(this);" class="flex flex-col gap-3 text-xs" enctype="multipart/form-data">
         <div>
-          <label class="font-semibold block mb-1">Nama Instansi / Lembaga</label>
+          <label class="font-semibold block mb-1">Nama Instansi / Lembaga *</label>
           <input name="instansi" required placeholder="Contoh: Bappeda Kab. Pesawaran" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
         </div>
         <div>
-          <label class="font-semibold block mb-1">Nama Penanggung Jawab</label>
-          <input name="pj" required placeholder="Nama lengkap & gelar" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          <label class="font-semibold block mb-1">Nama Penanggung Jawab *</label>
+          <input name="pj" required placeholder="Nama lengkap &amp; gelar" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="font-semibold block mb-1">Keperluan</label>
+            <label class="font-semibold block mb-1">No. WhatsApp / HP</label>
+            <input name="phone" placeholder="081234567890" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Email Dinas</label>
+            <input name="email" type="email" placeholder="humas@instansi.go.id" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Keperluan *</label>
             <select name="keperluan" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
               <option>Studi Banding Tata Kelola</option>
               <option>Riset Skripsi &amp; LHP Terbuka</option>
               <option>Literasi Akuntansi Publik</option>
+              <option>Audiensi &amp; Koordinasi Pengawasan</option>
             </select>
           </div>
           <div>
@@ -1343,56 +1358,275 @@
             </select>
           </div>
         </div>
-        <div class="flex justify-end gap-2 pt-3">
-          <button type="button" onclick="toggleModal('modal-input-kunjungan', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold">Simpan Jadwal</button>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Tanggal Kunjungan</label>
+            <input name="visit_date" type="date" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Sesi Waktu</label>
+            <select name="time_slot" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option>09:00 WIB</option>
+              <option>10:30 WIB</option>
+              <option>13:30 WIB</option>
+              <option>15:00 WIB</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Estimasi Tamu</label>
+            <input name="total_visitor" type="number" min="1" value="10" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Unggah Surat Permohonan Kunjungan (Opsional / PDF)</label>
+          <input name="visit_letter" type="file" accept=".pdf,.doc,.docx" class="w-full px-3 py-1.5 text-xs bg-surface-container-low border border-gray-200 rounded-lg file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-gray-800 file:text-white file:text-xs">
+          <p class="text-[10px] text-gray-400 mt-0.5">Format file: PDF (Maksimal 5 MB)</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modal-input-kunjungan', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: UNGGAH NASKAH DIGITAL / PDF BARU                                   -->
+  <!-- ========================================================================= -->
+  <div id="modalTambahKoleksiDigital" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Unggah Naskah PDF Digital</h3>
+          <p class="text-[11px] text-gray-500">Publikasikan e-book, LHP publik, jurnal, atau buletin kedinasan ke database SIKD</p>
+        </div>
+        <button onclick="toggleModal('modalTambahKoleksiDigital', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitNewDigitalDoc(this);" class="flex flex-col gap-3 text-xs" enctype="multipart/form-data">
+        <div>
+          <label class="font-semibold block mb-1">Judul Dokumen Digital *</label>
+          <input name="title" required placeholder="Contoh: LHP Kepatuhan Belanja Daerah TA 2025" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Nomor Registrasi SIKD *</label>
+            <input name="reg_number" required placeholder="LHP-2026/LKPD-LPG/01" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200 font-mono">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Kategori Dokumen</label>
+            <select name="category_name" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="Audit Keuangan">Audit Keuangan (LHP)</option>
+              <option value="Hukum">Hukum &amp; Peraturan</option>
+              <option value="Manajemen">Manajemen &amp; Akuntansi</option>
+              <option value="Teknologi Informasi">Teknologi Informasi</option>
+              <option value="Publik">Publikasi Umum</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Penulis / Satker Penerbit</label>
+            <input name="author" value="BPK RI Perwakilan Provinsi Lampung" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Jumlah Halaman</label>
+            <input name="page_count" type="number" min="1" value="48" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Sinopsis / Ringkasan Dokumen</label>
+          <textarea name="synopsis" rows="2" placeholder="Ringkasan singkat isi laporan atau naskah publikasi..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200"></textarea>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Pilih Berkas PDF Dokumen *</label>
+          <input name="pdf_file" type="file" accept=".pdf" class="w-full px-3 py-1.5 text-xs bg-surface-container-low border border-gray-200 rounded-lg file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-gray-800 file:text-white file:text-xs">
+          <p class="text-[10px] text-gray-400 mt-0.5">Format file: Dokumen PDF resmi (Maksimal 25 MB). Dokumen dilindungi DRM watermarking otomatis.</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modalTambahKoleksiDigital', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan &amp; Publikasikan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INPUT PRESENSI BUKU TAMU MANUAL                                    -->
+  <!-- ========================================================================= -->
+  <div id="modalTambahPresensi" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Input Presensi Pengunjung Manual</h3>
+          <p class="text-[11px] text-gray-500">Pencatatan langsung buku tamu fisik resepsionis TU perpustakaan</p>
+        </div>
+        <button onclick="toggleModal('modalTambahPresensi', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitNewAttendance(this);" class="flex flex-col gap-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Nama Lengkap Pemustaka *</label>
+          <input name="visitor_name" required placeholder="Contoh: Ahmad Yani, S.Kom" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Klasifikasi Pengunjung *</label>
+            <select name="visitor_type" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="internal">Internal BPK</option>
+              <option value="external">Eksternal (Publik / Tamu)</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">NIP / NIDN / NIK</label>
+            <input name="nip_nik" placeholder="19900101 201501 1 001" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200 font-mono">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Asal Instansi / Universitas / Lembaga</label>
+          <input name="institution" placeholder="Contoh: Inspektorat Provinsi Lampung / Universitas Lampung" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Metode Verifikasi</label>
+            <select name="verification_method" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="manual">Presensi Manual Resepsionis</option>
+              <option value="face_recognition">Face Recognition Gate</option>
+              <option value="qr_code">QR Code Kios Mandiri</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Lokasi Gerbang Masuk</label>
+            <select name="gate_location" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="Resepsionis TU">Resepsionis TU</option>
+              <option value="Turnstile Gate #01">Turnstile Gate #01</option>
+              <option value="Kios Mandiri Lobby">Kios Mandiri Lobby</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modalTambahPresensi', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Presensi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INPUT ULASAN SURVEI KEPUASAN MANUAL                                -->
+  <!-- ========================================================================= -->
+  <div id="modalTambahSurvei" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Catat Ulasan &amp; Rating Kepuasan</h3>
+          <p class="text-[11px] text-gray-500">Input kuesioner pemustaka fisik ke sistem penilaian IKP 5 Emoji</p>
+        </div>
+        <button onclick="toggleModal('modalTambahSurvei', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitNewSurvey(this);" class="flex flex-col gap-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Nama Pengunjung *</label>
+          <input name="visitor_name" required placeholder="Contoh: Rina Melati" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Klasifikasi Pengunjung</label>
+          <select name="visitor_type" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+            <option value="internal">Internal BPK</option>
+            <option value="external">Eksternal</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Penilaian Kepuasan (Skala 5 Emoji) *</label>
+          <div class="grid grid-cols-5 gap-2 pt-1 text-center">
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="1" class="mb-1">
+              <span class="text-2xl">😡</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Sangat Buruk</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="2" class="mb-1">
+              <span class="text-2xl">😟</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Buruk</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="3" class="mb-1">
+              <span class="text-2xl">😐</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Cukup</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="4" class="mb-1">
+              <span class="text-2xl">🙂</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Baik</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-amber-50 border-amber-200 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="5" checked class="mb-1">
+              <span class="text-2xl">🤩</span>
+              <span class="text-[10px] font-bold text-amber-800 mt-1">Sangat Baik</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Kritik, Saran &amp; Masukan Pemustaka</label>
+          <textarea name="feedback_text" rows="2" placeholder="Tuliskan ulasan atau apresiasi pengunjung..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modalTambahSurvei', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Ulasan</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal: Input Booking Buku Baru -->
-  <div id="modalBookingBaru" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+  <div id="modalBookingBaru" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
-        <h3 class="font-serif-title text-lg font-bold text-primary">Input Peminjaman / Booking Buku</h3>
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Input Peminjaman / Booking Buku</h3>
+          <p class="text-[11px] text-gray-500">Masa peminjaman standar 21 hari kalender terhitung mulai hari ini</p>
+        </div>
         <button onclick="toggleModal('modalBookingBaru', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
       </div>
       <form onsubmit="event.preventDefault(); addBookingRow(this);" class="flex flex-col gap-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="font-semibold block mb-1">Nama Peminjam</label>
+            <label class="font-semibold block mb-1">Nama Peminjam *</label>
             <input name="peminjam" required placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
           </div>
           <div>
-            <label class="font-semibold block mb-1">No. WhatsApp / HP</label>
+            <label class="font-semibold block mb-1">No. WhatsApp / HP *</label>
             <input name="telp" required placeholder="081234567890" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
           </div>
         </div>
         <div>
-          <label class="font-semibold block mb-1">Email Dinas / Pribadi</label>
+          <label class="font-semibold block mb-1">Email Dinas / Pribadi *</label>
           <input name="email" type="email" required placeholder="budi@bpk.go.id" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="font-semibold block mb-1">Kode Buku</label>
-            <input name="kode" required placeholder="2340" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200 font-mono">
+            <label class="font-semibold block mb-1">Kode / Call No</label>
+            <input id="bookingFormKode" name="kode" placeholder="234" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200 font-mono">
           </div>
           <div class="col-span-2">
-            <label class="font-semibold block mb-1">Judul Buku</label>
-            <input name="buku" required placeholder="Hukum Keuangan Negara" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+            <label class="font-semibold block mb-1">Pilih Buku Dari Katalog *</label>
+            <select id="bookingBookSelect" onchange="syncBookingBookFields(this)" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="">-- Pilih Buku Tersedia --</option>
+            </select>
           </div>
         </div>
-        <div class="flex justify-end gap-2 pt-3">
-          <button type="button" onclick="toggleModal('modalBookingBaru', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold">Catat Peminjaman</button>
+        <div>
+          <label class="font-semibold block mb-1">Judul Buku Terpilih</label>
+          <input id="bookingFormJudul" name="buku" required placeholder="Pilih atau ketik judul buku..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modalBookingBaru', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Catat Peminjaman (21 Hari)</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal: Ganti Password -->
-  <div id="passwordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+  <div id="passwordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
       <div class="flex items-center justify-between border-b pb-3">
         <h3 class="font-serif-title text-lg font-bold text-primary">Ganti Kata Sandi Admin</h3>
@@ -1400,20 +1634,21 @@
       </div>
       <form onsubmit="event.preventDefault(); submitChangePassword(this);" class="flex flex-col gap-3 text-xs">
         <div>
-          <label class="font-semibold block mb-1">Kata Sandi Lama</label>
+          <label class="font-semibold block mb-1">Kata Sandi Lama *</label>
           <input name="old_password" type="password" required class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
         </div>
         <div>
-          <label class="font-semibold block mb-1">Kata Sandi Baru</label>
+          <label class="font-semibold block mb-1">Kata Sandi Baru *</label>
           <input name="new_password" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
         </div>
-        <div class="flex justify-end gap-2 pt-3">
-          <button type="button" onclick="toggleModal('passwordModal', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold">Simpan Perubahan</button>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('passwordModal', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Perubahan</button>
         </div>
       </form>
     </div>
   </div>
+
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2.5 bg-[#1A1A1A] text-white px-4 py-3 rounded-xl shadow-xl text-xs font-medium border border-white/10">

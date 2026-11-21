@@ -80,9 +80,13 @@ func SetupRouter() *gin.Engine {
 			protected.GET("/dashboard/metrics", dashboardHandler.GetMetrics)
 
 			// Modul 2: Riwayat Presensi Kehadiran
-			protected.GET("/attendances", attendanceHandler.List)
-			protected.POST("/attendances", attendanceHandler.Create)
-			protected.GET("/attendances/export", attendanceHandler.Export)
+			attendances := protected.Group("/attendances")
+			{
+				attendances.GET("", attendanceHandler.List)
+				attendances.POST("", attendanceHandler.Create)
+				attendances.DELETE("/:id", attendanceHandler.Delete)
+				attendances.GET("/export", attendanceHandler.Export)
+			}
 
 			// Modul 3: Sirkulasi & Booking Buku Fisik (Aturan 21 Hari, Row-Locking, Return 1-Klik)
 			bookings := protected.Group("/bookings")
@@ -104,6 +108,7 @@ func SetupRouter() *gin.Engine {
 				visits.POST("", visitHandler.Create)
 				visits.PATCH("/:id/confirm", visitHandler.Confirm)
 				visits.PATCH("/:id/reject", visitHandler.Reject)
+				visits.DELETE("/:id", visitHandler.Delete)
 				visits.GET("/export", visitHandler.Export)
 			}
 
@@ -122,6 +127,8 @@ func SetupRouter() *gin.Engine {
 			collections := protected.Group("/collections")
 			{
 				collections.GET("", digitalHandler.List)
+				collections.POST("", digitalHandler.Create)
+				collections.DELETE("/:id", digitalHandler.Delete)
 				collections.GET("/:id/view", digitalHandler.View)
 			}
 
@@ -144,6 +151,7 @@ func SetupRouter() *gin.Engine {
 			archives := protected.Group("/archives")
 			{
 				archives.GET("", reportHandler.ListArchives)
+				archives.POST("/generate", reportHandler.GenerateArchive)
 				archives.GET("/:id/export", reportHandler.ExportArchive)
 				archives.DELETE("/:id", reportHandler.DeleteArchive)
 			}

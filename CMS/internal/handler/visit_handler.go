@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -67,55 +69,96 @@ func (h *VisitHandler) List(c *gin.Context) {
 	})
 }
 
-// Create mencatat rencana kunjungan kedinasan baru
+// Create mencatat rencana kunjungan kedinasan baru (mendukung JSON & Multipart Form Upload Berkas Surat)
 func (h *VisitHandler) Create(c *gin.Context) {
-	var req CreateVisitRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	var institution, pj, phone, email, purpose, room, timeSlot, visitDateStr, letterPath string
+	var total int = 1
+
+	contentType := c.GetHeader("Content-Type")
+	if strings.Contains(contentType, "multipart/form-data") {
+		institution = strings.TrimSpace(c.PostForm("institution_name"))
+		pj = strings.TrimSpace(c.PostForm("person_in_charge"))
+		phone = strings.TrimSpace(c.PostForm("phone"))
+		email = strings.TrimSpace(c.PostForm("email"))
+		purpose = strings.TrimSpace(c.PostForm("purpose"))
+		room = strings.TrimSpace(c.PostForm("room_location"))
+		timeSlot = strings.TrimSpace(c.PostForm("time_slot"))
+		visitDateStr = strings.TrimSpace(c.PostForm("visit_date"))
+		total, _ = strconv.Atoi(c.PostForm("total_visitor"))
+
+		// Handle Upload Surat PDF
+		file, err := c.FormFile("visit_letter")
+		if err == nil && file != nil {
+			uploadDir := "./web/static/uploads/letters"
+			_ = os.MkdirAll(uploadDir, 0755)
+
+			filename := fmt.Sprintf("surat_%d_%s", time.Now().UnixNano(), filepath.Base(file.Filename))
+			dst := filepath.Join(uploadDir, filename)
+			if err := c.SaveUploadedFile(file, dst); err == nil {
+				letterPath = "/assets/uploads/letters/" + filename
+			}
+		}
+	} else {
+		var req CreateVisitRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"status":  "error",
+				"message": "Validasi gagal: Nama instansi, penanggung jawab, dan keperluan wajib diisi",
+			})
+			return
+		}
+		institution = req.InstitutionName
+		pj = req.PersonInCharge
+		phone = req.Phone
+		email = req.Email
+		purpose = req.Purpose
+		room = req.RoomLocation
+		timeSlot = req.TimeSlot
+		visitDateStr = req.VisitDate
+		letterPath = req.VisitLetterPath
+		total = req.TotalVisitor
+	}
+
+	if institution == "" || pj == "" || purpose == "" {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
-			"message": "Validasi gagal: Nama instansi, penanggung jawab, dan keperluan wajib diisi",
+			"message": "Validasi gagal: Instansi, penanggung jawab, dan keperluan wajib diisi",
 		})
 		return
 	}
 
-	total := req.TotalVisitor
 	if total < 1 {
 		total = 1
 	}
 
 	vDate := time.Now().AddDate(0, 0, 1) // Default besok
-	if req.VisitDate != "" {
-		if parsed, err := time.Parse("2006-01-02", req.VisitDate); err == nil {
+	if visitDateStr != "" {
+		if parsed, err := time.Parse("2006-01-02", visitDateStr); err == nil {
 			vDate = parsed
 		}
 	}
 
-	timeSlot := req.TimeSlot
 	if timeSlot == "" {
 		timeSlot = "09:00 WIB"
 	}
-
-	room := req.RoomLocation
 	if room == "" {
 		room = "Ruang Baca LION"
 	}
 
-	letterPath := req.VisitLetterPath
 	if letterPath == "" {
-		// Mock path lampiran surat bila tidak diunggah langsung via multipart
-		letterPath = fmt.Sprintf("/storage/surat/Surat_%s.pdf", strings.ReplaceAll(req.InstitutionName, " ", "_"))
+		letterPath = fmt.Sprintf("/assets/uploads/letters/Surat_%s.pdf", strings.ReplaceAll(institution, " ", "_"))
 	}
 
 	visit := model.VisitReservation{
-		InstitutionName: req.InstitutionName,
-		PersonInCharge:  req.PersonInCharge,
-		Phone:           req.Phone,
-		Email:           req.Email,
+		InstitutionName: institution,
+		PersonInCharge:  pj,
+		Phone:           phone,
+		Email:           email,
 		TotalVisitor:    total,
 		VisitDate:       vDate,
 		TimeSlot:        timeSlot,
 		RoomLocation:    room,
-		Purpose:         req.Purpose,
+		Purpose:         purpose,
 		VisitLetterPath: letterPath,
 		Status:          "pending",
 		CreatedAt:       time.Now(),
@@ -228,6 +271,32 @@ func (h *VisitHandler) Reject(c *gin.Context) {
 		"status":  "success",
 		"message": fmt.Sprintf("Pengajuan kunjungan dari %s telah ditolak.", visit.InstitutionName),
 		"data":    visit,
+	})
+}
+
+// Delete menghapus agenda permohonan kunjungan
+func (h *VisitHandler) Delete(c *gin.Context) {
+	idParam := c.Param("id")
+	id, err := strconv.ParseUint(idParam, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID tidak valid"})
+		return
+	}
+
+	var visit model.VisitReservation
+	if err := config.DB.First(&visit, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Data kunjungan tidak ditemukan"})
+		return
+	}
+
+	if err := config.DB.Delete(&visit).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menghapus kunjungan"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Agenda kunjungan berhasil dihapus dari database.",
 	})
 }
 

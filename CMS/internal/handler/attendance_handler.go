@@ -258,3 +258,30 @@ func (h *AttendanceHandler) Export(c *gin.Context) {
 	_ = f.Write(c.Writer)
 }
 
+// Delete menghapus satu catatan presensi kehadiran dari database
+func (h *AttendanceHandler) Delete(c *gin.Context) {
+	idParam := c.Param("id")
+	id, err := strconv.ParseUint(idParam, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID tidak valid"})
+		return
+	}
+
+	var att model.Attendance
+	if err := config.DB.First(&att, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Data presensi tidak ditemukan"})
+		return
+	}
+
+	if err := config.DB.Delete(&att).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menghapus presensi"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Catatan presensi kehadiran berhasil dihapus",
+	})
+}
+
+

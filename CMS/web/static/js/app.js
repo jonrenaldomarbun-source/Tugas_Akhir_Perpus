@@ -249,11 +249,21 @@ async function fetchDashboardMetrics() {
     const manualAttEl = document.getElementById('dash-manual-att-count');
     const ikpScoreEl = document.getElementById('dash-ikp-score');
 
+    const activeGrowthEl = document.getElementById('dash-active-growth');
+    const overdueBadgeEl = document.getElementById('dash-overdue-badge');
+    const ikpBadgeEl = document.getElementById('dash-ikp-badge');
+    const rekapMonthEl = document.getElementById('dash-rekap-month');
+
     if (activeBorrowsEl) activeBorrowsEl.textContent = data.active_borrows;
     if (overdueCountEl) overdueCountEl.textContent = data.overdue_count;
     if (faceAttEl) faceAttEl.textContent = data.face_attendance_count;
     if (manualAttEl) manualAttEl.textContent = data.manual_attendance_count;
     if (ikpScoreEl) ikpScoreEl.textContent = data.ikp_score.toFixed(1);
+
+    if (activeGrowthEl && data.active_borrows_growth) activeGrowthEl.textContent = data.active_borrows_growth;
+    if (overdueBadgeEl && data.overdue_count !== undefined) overdueBadgeEl.textContent = data.overdue_count > 0 ? `${data.overdue_count} Lewat 21 Hari` : 'Tertib Sirkulasi';
+    if (ikpBadgeEl && data.ikp_reviews_count !== undefined) ikpBadgeEl.textContent = `${data.ikp_reviews_count} Rating Masuk`;
+    if (rekapMonthEl && data.current_month) rekapMonthEl.textContent = data.current_month;
   } catch (err) {
     console.error('Gagal mengambil metrik dashboard:', err);
   }
@@ -281,6 +291,70 @@ async function fetchAttendances(query = '', userType = 'all') {
   }
 }
 
+function openAddAttendanceModal() {
+  const form = document.querySelector('#modalTambahPresensi form');
+  if (form) form.reset();
+  toggleModal('modalTambahPresensi', true);
+}
+
+async function submitNewAttendance(form) {
+  const visitorName = form.visitor_name.value.trim();
+  const visitorType = form.visitor_type.value;
+  const nipNik = form.nip_nik ? form.nip_nik.value.trim() : '';
+  const institution = form.institution ? form.institution.value.trim() : '';
+  const verificationMethod = form.verification_method ? form.verification_method.value : 'manual';
+  const gateLocation = form.gate_location ? form.gate_location.value : 'Resepsionis TU';
+
+  if (!visitorName) {
+    showToast('Nama pemustaka wajib diisi.', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/v1/attendances', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        visitor_name: visitorName,
+        visitor_type: visitorType,
+        nip_nik: nipNik,
+        institution: institution,
+        verification_method: verificationMethod,
+        gate_location: gateLocation,
+      }),
+    });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast('Presensi kehadiran pemustaka berhasil dicatat ke database.');
+      form.reset();
+      toggleModal('modalTambahPresensi', false);
+      fetchAttendances();
+      fetchDashboardMetrics();
+    } else {
+      showToast(json.message || 'Gagal menyimpan presensi.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
+async function deleteAttendanceRow(id) {
+  if (!confirm('Hapus catatan presensi kunjungan ini dari database?')) return;
+  try {
+    const res = await fetch(`/api/v1/attendances/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast(json.message || 'Catatan presensi berhasil dihapus.');
+      fetchAttendances();
+      fetchDashboardMetrics();
+    } else {
+      showToast(json.message || 'Gagal menghapus presensi.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
 function renderAttendanceRows(items) {
   const tbody = document.getElementById('attendance-table-body');
   if (!tbody) return;
@@ -288,7 +362,7 @@ function renderAttendanceRows(items) {
   if (!items || items.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" class="py-8 text-center text-gray-400">Belum ada catatan presensi kunjungan.</td>
+        <td colspan="7" class="py-8 text-center text-gray-400">Belum ada catatan presensi kunjungan.</td>
       </tr>
     `;
     return;
@@ -328,6 +402,11 @@ function renderAttendanceRows(items) {
         <td class="py-4 px-5">
           <div class="font-bold">${timeStr}</div>
           <div class="text-gray-500">${escapeHtml(gateLoc)}</div>
+        </td>
+        <td class="py-4 px-4 text-right">
+          <button onclick="deleteAttendanceRow(${item.id})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 inline-flex items-center justify-center transition-all" title="Hapus Presensi">
+            <span class="material-symbols-outlined text-[16px]">delete</span>
+          </button>
         </td>
       </tr>
     `;
@@ -617,6 +696,7 @@ async function toggleReturnStatus(id) {
     if (res.ok && json.status === 'success') {
       showToast(json.message);
       fetchBookings(currentBookingStatus);
+      fetchBooks(currentBookCategory);
       fetchDashboardMetrics();
     } else {
       showToast(json.message || 'Gagal memperbarui status buku.', 'error');
@@ -678,6 +758,7 @@ async function addBookingRow(form) {
       form.reset();
       toggleModal('modalBookingBaru', false);
       fetchBookings(currentBookingStatus);
+      fetchBooks(currentBookCategory);
       fetchDashboardMetrics();
     } else {
       showToast(json.message || 'Gagal mencatat peminjaman.', 'error');
@@ -778,23 +859,31 @@ function renderVisitRows(items) {
       </button>
     `;
 
+    const deleteVisitBtn = `
+      <button onclick="deleteVisitRow(${v.id})" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 inline-flex items-center justify-center transition-all ml-0.5" title="Hapus Agenda Kunjungan">
+        <span class="material-symbols-outlined text-[15px]">delete</span>
+      </button>
+    `;
+
     if (v.status === 'confirmed') {
       statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Terkonfirmasi</span>';
       actionBtn = `
-        <div class="inline-flex items-center gap-1.5">
+        <div class="inline-flex items-center gap-1.5 justify-end">
           ${viewLetterBtn}
           <span class="text-emerald-700 font-semibold text-[11px] mr-1">✓ Disetujui</span>
           <button onclick="rejectVisit(${v.id})" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition-all">
             <span class="material-symbols-outlined text-[14px]">block</span> Tolak
           </button>
+          ${deleteVisitBtn}
         </div>
       `;
     } else if (v.status === 'rejected') {
       statusBadge = '<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-bold text-[11px]">Ditolak</span>';
       actionBtn = `
-        <div class="inline-flex items-center gap-1.5">
+        <div class="inline-flex items-center gap-1.5 justify-end">
           ${viewLetterBtn}
           <span class="text-red-700 font-semibold text-[11px]">✕ Ditolak</span>
+          ${deleteVisitBtn}
         </div>
       `;
     } else {
@@ -815,12 +904,13 @@ function renderVisitRows(items) {
       }
 
       actionBtn = `
-        <div class="inline-flex items-center gap-1.5">
+        <div class="inline-flex items-center gap-1.5 justify-end">
           ${viewLetterBtn}
           ${verifyBtn}
           <button onclick="rejectVisit(${v.id})" class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition-all">
             <span class="material-symbols-outlined text-[14px]">cancel</span> Tolak
           </button>
+          ${deleteVisitBtn}
         </div>
       `;
     }
@@ -929,22 +1019,29 @@ async function addVisitRow(form) {
     return;
   }
 
+  const formData = new FormData(form);
+  formData.set('institution_name', instansi);
+  formData.set('person_in_charge', pj);
+  formData.set('purpose', keperluan);
+  formData.set('room_location', ruangan);
+  if (form.phone) formData.set('phone', form.phone.value.trim());
+  if (form.email) formData.set('email', form.email.value.trim());
+  if (form.visit_date && form.visit_date.value) formData.set('visit_date', form.visit_date.value);
+  if (form.time_slot) formData.set('time_slot', form.time_slot.value);
+  if (form.total_visitor) formData.set('total_visitor', form.total_visitor.value);
+  if (form.visit_letter && form.visit_letter.files && form.visit_letter.files[0]) {
+    formData.set('visit_letter', form.visit_letter.files[0]);
+  }
+
   try {
     const res = await fetch('/api/v1/visits', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        institution_name: instansi,
-        person_in_charge: pj,
-        purpose: keperluan,
-        room_location: ruangan,
-        visit_letter_path: 'surat_permohonan_' + Date.now() + '.pdf',
-      }),
+      body: formData,
     });
 
     const json = await res.json();
     if (res.ok && json.status === 'success') {
-      showToast('Jadwal kunjungan baru berhasil ditambahkan.');
+      showToast('Jadwal kunjungan baru berhasil disimpan ke database.');
       form.reset();
       toggleModal('modal-input-kunjungan', false);
       fetchVisits();
@@ -956,6 +1053,24 @@ async function addVisitRow(form) {
     showToast('Terjadi kesalahan jaringan.', 'error');
   }
 }
+
+async function deleteVisitRow(id) {
+  if (!confirm('Apakah Anda yakin ingin menghapus jadwal permohonan kunjungan ini?')) return;
+  try {
+    const res = await fetch(`/api/v1/visits/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast(json.message || 'Jadwal kunjungan berhasil dihapus.');
+      fetchVisits();
+      fetchDashboardMetrics();
+    } else {
+      showToast(json.message || 'Gagal menghapus jadwal kunjungan.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
 
 // 8. Modul Master Katalog Buku Fisik (Sesuai Layout Gambar 1 & Gambar 2)
 async function fetchBooks(category = 'all', query = '') {
@@ -974,6 +1089,7 @@ async function fetchBooks(category = 'all', query = '') {
 
     cachedBooks = json.data || [];
     renderBookRows(cachedBooks);
+    populateBookingBookDropdown();
   } catch (err) {
     console.error('Gagal memuat katalog buku:', err);
   }
@@ -1339,13 +1455,68 @@ function renderDigitalRows(items) {
           <div class="text-gray-500">${doc.page_count} Halaman</div>
         </td>
         <td class="py-4 px-5 text-right">
-          <button onclick="readSecurePDF(${doc.id})" class="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-semibold inline-flex items-center gap-1 hover:bg-primary-container transition-all">
-            <span class="material-symbols-outlined text-[15px]">visibility</span> Baca PDF
-          </button>
+          <div class="inline-flex items-center gap-1.5 justify-end">
+            <button onclick="readSecurePDF(${doc.id})" class="px-3 py-1.5 rounded-full bg-primary text-on-primary font-semibold inline-flex items-center gap-1 hover:bg-primary-container transition-all">
+              <span class="material-symbols-outlined text-[15px]">visibility</span> Baca PDF
+            </button>
+            <button onclick="deleteDigitalDoc(${doc.id})" class="w-8 h-8 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 inline-flex items-center justify-center transition-all" title="Hapus Dokumen">
+              <span class="material-symbols-outlined text-[16px]">delete</span>
+            </button>
+          </div>
         </td>
       </tr>
     `;
   }).join('');
+}
+
+function openAddDigitalModal() {
+  const form = document.querySelector('#modalTambahKoleksiDigital form');
+  if (form) form.reset();
+  toggleModal('modalTambahKoleksiDigital', true);
+}
+
+async function submitNewDigitalDoc(form) {
+  const title = form.title.value.trim();
+  if (!title) {
+    showToast('Judul dokumen digital wajib diisi.', 'error');
+    return;
+  }
+
+  const formData = new FormData(form);
+
+  try {
+    const res = await fetch('/api/v1/collections', {
+      method: 'POST',
+      body: formData,
+    });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast(json.message || 'Naskah digital berhasil disimpan ke database.');
+      form.reset();
+      toggleModal('modalTambahKoleksiDigital', false);
+      fetchDigitalCollections();
+    } else {
+      showToast(json.message || 'Gagal menyimpan naskah digital.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
+async function deleteDigitalDoc(id) {
+  if (!confirm('Apakah Anda yakin ingin menghapus dokumen digital ini secara permanen dari database?')) return;
+  try {
+    const res = await fetch(`/api/v1/collections/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast(json.message || 'Dokumen digital berhasil dihapus.');
+      fetchDigitalCollections();
+    } else {
+      showToast(json.message || 'Gagal menghapus dokumen digital.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
 }
 
 async function readSecurePDF(id) {
@@ -1571,6 +1742,50 @@ async function deleteAllRatings() {
   }
 }
 
+function openAddSurveyModal() {
+  const form = document.querySelector('#modalTambahSurvei form');
+  if (form) form.reset();
+  toggleModal('modalTambahSurvei', true);
+}
+
+async function submitNewSurvey(form) {
+  const visitorName = form.visitor_name.value.trim();
+  const visitorType = form.visitor_type.value;
+  const ratingEl = form.querySelector('input[name="rating_emoji"]:checked');
+  const rating = ratingEl ? parseInt(ratingEl.value, 10) : 5;
+  const feedback = form.feedback_text.value.trim();
+
+  if (!visitorName) {
+    showToast('Nama pengunjung wajib diisi.', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/v1/surveys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        visitor_name: visitorName,
+        visitor_type: visitorType,
+        rating_emoji: rating,
+        feedback_text: feedback,
+      }),
+    });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast('Ulasan survei pemustaka berhasil dicatat ke database.');
+      form.reset();
+      toggleModal('modalTambahSurvei', false);
+      fetchSurveys();
+      fetchDashboardMetrics();
+    } else {
+      showToast(json.message || 'Gagal menyimpan ulasan.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
 function exportSurveyCSV() {
   showToast('Mengunduh Riwayat_Rating_Kepuasan.csv...');
   window.open('/api/v1/surveys/export?format=csv', '_blank');
@@ -1687,3 +1902,36 @@ async function deleteArchiveRow(id) {
     showToast('Terjadi kesalahan jaringan.', 'error');
   }
 }
+
+async function triggerGenerateArchive() {
+  showToast('Memproses rekapitulasi arsip bulanan dari database...');
+  try {
+    const res = await fetch('/api/v1/archives/generate', { method: 'POST' });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast(json.message);
+      fetchArchives();
+    } else {
+      showToast(json.message || 'Gagal membuat arsip bulanan.', 'error');
+    }
+  } catch (err) {
+    showToast('Terjadi kesalahan jaringan.', 'error');
+  }
+}
+
+function populateBookingBookDropdown() {
+  const select = document.getElementById('bookingBookSelect');
+  if (!select) return;
+  select.innerHTML = '<option value="">-- Pilih Buku Tersedia --</option>' +
+    cachedBooks.map(b => `<option value="${b.id}" data-code="${escapeHtml(b.ddc_code || b.bmn_code || '')}" data-title="${escapeHtml(b.title)}">${escapeHtml(b.title)} (${b.ddc_code || '-'} | Tersedia: ${b.stock_available})</option>`).join('');
+}
+
+function syncBookingBookFields(selectEl) {
+  const opt = selectEl.options[selectEl.selectedIndex];
+  if (!opt || !opt.value) return;
+  const kodeInput = document.getElementById('bookingFormKode');
+  const judulInput = document.getElementById('bookingFormJudul');
+  if (kodeInput) kodeInput.value = opt.getAttribute('data-code') || '';
+  if (judulInput) judulInput.value = opt.getAttribute('data-title') || '';
+}
+

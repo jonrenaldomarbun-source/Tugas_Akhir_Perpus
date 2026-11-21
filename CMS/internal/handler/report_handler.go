@@ -456,3 +456,54 @@ func (h *ReportHandler) DeleteArchive(c *gin.Context) {
 	})
 }
 
+// GenerateArchive membuat snapshot arsip bulanan baru berdasarkan data transaksi terkini di database
+func (h *ReportHandler) GenerateArchive(c *gin.Context) {
+	db := config.DB
+	now := time.Now()
+
+	monthParam := c.DefaultQuery("month", now.Format("2006-01"))
+	parsedDate, err := time.Parse("2006-01", monthParam)
+	if err != nil {
+		parsedDate = now
+		monthParam = now.Format("2006-01")
+	}
+
+	monthNames := []string{"Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
+	label := fmt.Sprintf("%s %d", monthNames[parsedDate.Month()-1], parsedDate.Year())
+
+	// Hitung akumulasi aktivitas
+	var totalBorrows, totalVisits, totalAtts, totalSurveys int64
+	db.Model(&model.Booking{}).Count(&totalBorrows)
+	db.Model(&model.VisitReservation{}).Count(&totalVisits)
+	db.Model(&model.Attendance{}).Count(&totalAtts)
+	db.Model(&model.Survey{}).Count(&totalSurveys)
+	totalActivities := int(totalBorrows + totalVisits + totalAtts + totalSurveys)
+
+	var archive model.MonthlyArchive
+	err = db.Where("period_month = ?", monthParam).First(&archive).Error
+	if err == nil {
+		archive.TotalActivities = totalActivities
+		archive.PeriodLabel = label
+		archive.ArchivedAt = now
+		archive.Status = "Tersimpan"
+		db.Save(&archive)
+	} else {
+		archive = model.MonthlyArchive{
+			PeriodMonth:     monthParam,
+			PeriodLabel:     label,
+			TotalActivities: totalActivities,
+			Status:          "Tersimpan",
+			FilePath:        fmt.Sprintf("/exports/Rekap_%s.csv", monthParam),
+			ArchivedAt:      now,
+		}
+		db.Create(&archive)
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": fmt.Sprintf("Arsip bulanan untuk periode %s berhasil diperbarui (Total: %d aktivitas).", label, totalActivities),
+		"data":    archive,
+	})
+}
+
+
