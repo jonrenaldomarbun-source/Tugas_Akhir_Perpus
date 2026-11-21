@@ -3,11 +3,11 @@ APP_PORT=8080
 APP_ENV=development
 
 # Konfigurasi Database (Ganti ke 'postgres' untuk produksi / server BPK)
-DB_DRIVER=auto
+DB_DRIVER=postgres
 DB_HOST=localhost
 DB_PORT=5432
 DB_USER=postgres
-DB_PASSWORD=
+DB_PASSWORD=postgres
 DB_NAME=lion_perpus_db
 DB_SSLMODE=disable
 
