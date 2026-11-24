@@ -65,17 +65,24 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 children: [
-                  // BPK Emblem/Logo Icon
+                  // BPK Official Emblem/Logo
                   Container(
                     width: isMobile ? 38 : 44,
                     height: isMobile ? 38 : 44,
                     decoration: BoxDecoration(
-                      color: AppTheme.gold.withValues(alpha: 0.15),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.gold, width: 1.5),
+                      border: Border.all(color: AppTheme.gold.withValues(alpha: 0.5), width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 1)),
+                      ],
                     ),
-                    child: Center(
-                      child: Icon(Icons.account_balance, color: AppTheme.gold, size: isMobile ? 22 : 26),
+                    padding: const EdgeInsets.all(3.5),
+                    child: Image.asset(
+                      'assets/images/bpk.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) =>
+                          Icon(Icons.account_balance, color: AppTheme.gold, size: isMobile ? 22 : 26),
                     ),
                   ),
                   const SizedBox(width: 10),

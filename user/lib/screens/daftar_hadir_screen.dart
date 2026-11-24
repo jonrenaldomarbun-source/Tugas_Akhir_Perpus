@@ -236,11 +236,24 @@ class _DaftarHadirScreenState extends State<DaftarHadirScreen> {
               color: AppTheme.dark,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.business, color: AppTheme.gold, size: 28),
-                SizedBox(width: 12),
-                Expanded(
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: Image.asset(
+                    'assets/images/bpk.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (c, e, s) => const Icon(Icons.business, color: AppTheme.gold, size: 26),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

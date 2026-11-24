@@ -137,6 +137,9 @@ func (h *BookHandler) Create(c *gin.Context) {
 	if stockAvail < 0 {
 		stockAvail = stockTotal
 	}
+	if stockAvail > stockTotal {
+		stockAvail = stockTotal
+	}
 
 	bmn := req.BmnCode
 	if bmn == "" {
@@ -239,6 +242,13 @@ func (h *BookHandler) Update(c *gin.Context) {
 	}
 	if req.StockAvailable >= 0 {
 		book.StockAvailable = req.StockAvailable
+	}
+	// Validasi agar stok yang tersedia tidak pernah minus dan tidak melebihi total stok
+	if book.StockAvailable < 0 {
+		book.StockAvailable = 0
+	}
+	if book.StockAvailable > book.StockTotal {
+		book.StockAvailable = book.StockTotal
 	}
 
 	// Update Kategori bila diberikan

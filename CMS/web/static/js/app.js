@@ -125,6 +125,15 @@ async function handleLogin() {
   }
 }
 
+function confirmLogout() {
+  toggleModal('modalConfirmLogout', true);
+}
+
+async function executeLogout() {
+  toggleModal('modalConfirmLogout', false);
+  await logoutSystem();
+}
+
 async function logoutSystem() {
   try {
     await fetch('/api/v1/auth/logout', { method: 'POST' });
@@ -1271,6 +1280,13 @@ async function saveEditedBook() {
     }
   }
 
+  // Hitung penyesuaian stok yang tersedia agar sinkron dengan buku yang sedang dipinjam
+  const editingBook = cachedBooks.find(b => b.id === currentEditingBookId);
+  const oldTotal = editingBook ? (editingBook.stock_total || 1) : stock;
+  const oldAvail = editingBook ? (editingBook.stock_available != null ? editingBook.stock_available : oldTotal) : stock;
+  const currentlyBorrowed = Math.max(0, oldTotal - oldAvail);
+  const newAvailable = Math.max(0, Math.min(stock, stock - currentlyBorrowed));
+
   try {
     const res = await fetch(`/api/v1/books/${currentEditingBookId}`, {
       method: 'PUT',
@@ -1281,7 +1297,7 @@ async function saveEditedBook() {
         author,
         category_name: categoryName,
         stock_total: stock,
-        stock_available: stock,
+        stock_available: newAvailable,
         edition,
         publisher,
         isbn,

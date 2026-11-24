@@ -73,6 +73,12 @@ func (s *CirculationService) CreateBooking(dto CreateBookingDTO) (*model.Booking
 
 		// Kurangkan stok buku secara atomik
 		book.StockAvailable -= 1
+		if book.StockAvailable < 0 {
+			book.StockAvailable = 0
+		}
+		if book.StockAvailable > book.StockTotal {
+			book.StockAvailable = book.StockTotal
+		}
 		if err := tx.Save(&book).Error; err != nil {
 			return err
 		}
@@ -135,12 +141,18 @@ func (s *CirculationService) ToggleReturnStatus(bookingID uint) (*model.Booking,
 			booking.Status = "returned"
 			booking.ReturnDate = &now
 
-			// Tambah stok ketersediaan buku +1 (maksimal stock_total)
-			if book.StockAvailable < book.StockTotal {
-				book.StockAvailable += 1
-				if err := tx.Save(&book).Error; err != nil {
-					return err
-				}
+			// Tambah stok ketersediaan buku +1 sesuai jumlah buku yang dikembalikan
+			book.StockAvailable += 1
+			// Validasi batas atas: ketersediaan tidak boleh melebihi total stok buku
+			if book.StockAvailable > book.StockTotal {
+				book.StockAvailable = book.StockTotal
+			}
+			// Validasi batas bawah: ketersediaan tidak boleh minus
+			if book.StockAvailable < 0 {
+				book.StockAvailable = 0
+			}
+			if err := tx.Save(&book).Error; err != nil {
+				return err
 			}
 		} else {
 			// Batalkan Pengembalian (Undo status ke Sedang Dipinjam / Overdue)
@@ -152,11 +164,17 @@ func (s *CirculationService) ToggleReturnStatus(bookingID uint) (*model.Booking,
 			}
 
 			// Kurangi stok ketersediaan buku -1
-			if book.StockAvailable > 0 {
-				book.StockAvailable -= 1
-				if err := tx.Save(&book).Error; err != nil {
-					return err
-				}
+			book.StockAvailable -= 1
+			// Validasi batas bawah: tidak boleh minus
+			if book.StockAvailable < 0 {
+				book.StockAvailable = 0
+			}
+			// Validasi batas atas: tidak melebihi total stok
+			if book.StockAvailable > book.StockTotal {
+				book.StockAvailable = book.StockTotal
+			}
+			if err := tx.Save(&book).Error; err != nil {
+				return err
 			}
 		}
 

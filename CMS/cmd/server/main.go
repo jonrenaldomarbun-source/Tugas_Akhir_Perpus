@@ -36,6 +36,7 @@ func main() {
 	r := router.SetupRouter()
 
 	log.Printf("[Server] Menjalankan Portal LION CMS pada http://localhost:%s ...", cfg.AppPort)
+	log.Println("Server berjalan di http://localhost:8080")
 	if err := r.Run(":" + cfg.AppPort); err != nil {
 		log.Fatalf("[Error] Gagal menjalankan server: %v", err)
 	}
