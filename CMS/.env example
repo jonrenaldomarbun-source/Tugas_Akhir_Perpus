@@ -35,12 +35,12 @@ ADMIN_PASSWORD=BPKLampung2026!
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=kiwkiwt2@gmail.com
-SMTP_PASSWORD=gqzm rtyl anfj ojiv
+SMTP_PASSWORD=lqxm aysl jusu gltz
 SMTP_FROM="Perpustakaan BPK RI Perwakilan Lampung <pustaka.lampung@bpk.go.id>"
 
 # Konfigurasi OAuth 2.0 Google (Khusus Pengguna Eksternal)
-GOOGLE_CLIENT_ID=376686816556-fnajntuitcdhmotrc27glr8bsfd372ec.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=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
+GOOGLE_CLIENT_ID=481804443741-aiucfuipn9o10unualmvk0vdqcf02ka5.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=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
 GOOGLE_REDIRECT_URL=http://localhost:8080/api/v1/external/auth/google/callback
 
 # Keamanan CORS & Rate Limiting
