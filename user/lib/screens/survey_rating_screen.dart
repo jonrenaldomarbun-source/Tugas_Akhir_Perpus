@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive_layout.dart';
+import 'auth_screen.dart';
 
 class SurveyRatingScreen extends StatefulWidget {
   final VoidCallback? onResetSession;
@@ -85,8 +86,8 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
       saran: saranText.isNotEmpty ? saranText : null,
     );
 
-    // Reset check-in session as visitor finishes their visit
-    await SessionService.clearVisitorSession();
+    // Kirim rating lalu logout penuh (hapus sesi & revoke refresh token)
+    await ApiService.logoutUser();
     if (widget.onResetSession != null) widget.onResetSession!();
 
     setState(() => _isSubmitting = false);
@@ -142,7 +143,10 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
               child: ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  Navigator.pop(context);
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const AuthScreen()),
+                    (route) => false,
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.dark,
@@ -150,7 +154,7 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: const Text('Kembali ke Beranda', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                child: const Text('Selesai & Keluar', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
             ),
           ],

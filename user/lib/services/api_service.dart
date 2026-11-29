@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../models/auth_user_model.dart';
 import '../models/book_model.dart';
 import '../models/collection_model.dart';
+import 'session_service.dart';
 
 class ApiService {
   // Base URL untuk Backend Go (Gin & GORM)
@@ -45,6 +47,264 @@ class ApiService {
 
     // Direct serve via Go static /assets/ or /static/
     return '$serverRoot/$cleanPath';
+  }
+
+  // =========================================================================
+  // AUTENTIKASI PENGGUNA (Internal BPK & Eksternal Publik)
+  // =========================================================================
+
+  static String get googleOAuthUrl => '$baseUrl/external/auth/google';
+
+  /// Memulai sesi OAuth Google untuk aplikasi Flutter (mengembalikan auth_url dan poll_token)
+  static Future<Map<String, dynamic>> initGoogleOAuth() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/external/auth/google/init'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && body['success'] == true && body['data'] is Map<String, dynamic>) {
+        final data = body['data'] as Map<String, dynamic>;
+        return {
+          'success': true,
+          'auth_url': (data['auth_url'] ?? '').toString(),
+          'poll_token': (data['poll_token'] ?? '').toString(),
+        };
+      }
+      return {
+        'success': false,
+        'message': (body['message'] ?? 'Gagal memulai login Google').toString(),
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
+  /// Memeriksa apakah login OAuth di browser sudah selesai dan menyimpan token sesi
+  static Future<Map<String, dynamic>> pollOAuthResult(String pollToken) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/external/auth/poll?token=${Uri.encodeQueryComponent(pollToken)}'),
+            headers: _headers,
+          )
+          .timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        final data = body['data'];
+        if (data is Map<String, dynamic>) {
+          final status = (data['status'] ?? 'pending').toString();
+          if (status == 'completed' && data['auth'] is Map<String, dynamic>) {
+            await _saveTokensIfPresent({'success': true, 'data': data['auth']});
+          }
+          return {
+            'status': status,
+            'message': (data['message'] ?? '').toString(),
+          };
+        }
+      }
+    } catch (_) {}
+    return {'status': 'pending'};
+  }
+
+  /// Cek apakah kredensial OAuth Google & Facebook sudah diisi di .env backend
+  static Future<Map<String, bool>> getOAuthProviders() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/external/auth/providers'), headers: _headers)
+          .timeout(const Duration(seconds: 5));
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        final data = body['data'];
+        if (data is Map<String, dynamic>) {
+          return {
+            'google': data['google'] == true,
+            'facebook': data['facebook'] == true,
+          };
+        }
+      }
+    } catch (_) {}
+    return {'google': false, 'facebook': false};
+  }
+
+  static Future<Map<String, dynamic>> _postAuth(String path, Map<String, dynamic> payload) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl$path'),
+            headers: _headers,
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
+        return body;
+      }
+      return {
+        'success': false,
+        'message': body['message'] ?? 'Permintaan gagal (HTTP ${response.statusCode})',
+        'errors': body['errors'],
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Gagal terhubung ke server backend ($baseUrl): $e',
+      };
+    }
+  }
+
+  static Future<Map<String, dynamic>> _saveTokensIfPresent(Map<String, dynamic> res) async {
+    if (res['success'] == true && res['data'] is Map<String, dynamic>) {
+      final data = res['data'] as Map<String, dynamic>;
+      final access = (data['access_token'] ?? '').toString();
+      final refresh = (data['refresh_token'] ?? '').toString();
+      final userJson = data['user'];
+      if (access.isNotEmpty && refresh.isNotEmpty && userJson is Map<String, dynamic>) {
+        await SessionService.saveAuthSession(
+          accessToken: access,
+          refreshToken: refresh,
+          user: AuthUserModel.fromJson(userJson),
+        );
+      }
+    }
+    return res;
+  }
+
+  /// Registrasi Internal Pegawai BPK (@bpk.go.id)
+  static Future<Map<String, dynamic>> registerInternal({
+    required String fullName,
+    required String email,
+    required String nip,
+    required String unitKerja,
+    required String password,
+    required String confirmPassword,
+  }) {
+    return _postAuth('/internal/register', {
+      'full_name': fullName,
+      'email': email,
+      'nip': nip,
+      'unit_kerja': unitKerja,
+      'password': password,
+      'confirm_password': confirmPassword,
+    });
+  }
+
+  /// Login Internal Pegawai BPK
+  static Future<Map<String, dynamic>> loginInternal({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _postAuth('/internal/login', {
+      'email': email,
+      'password': password,
+    });
+    return _saveTokensIfPresent(res);
+  }
+
+  /// Registrasi Eksternal (Publik)
+  static Future<Map<String, dynamic>> registerExternal({
+    required String fullName,
+    required String email,
+    String? phone,
+    required String password,
+    required String confirmPassword,
+  }) {
+    return _postAuth('/external/register', {
+      'full_name': fullName,
+      'email': email,
+      'phone': phone ?? '',
+      'password': password,
+      'confirm_password': confirmPassword,
+    });
+  }
+
+  /// Login Eksternal (Publik)
+  static Future<Map<String, dynamic>> loginExternal({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _postAuth('/external/login', {
+      'email': email,
+      'password': password,
+    });
+    return _saveTokensIfPresent(res);
+  }
+
+  /// Refresh Access Token
+  static Future<Map<String, dynamic>> refreshAuthToken() async {
+    final refresh = await SessionService.getRefreshToken();
+    if (refresh == null || refresh.isEmpty) {
+      return {'success': false, 'message': 'Refresh token tidak tersedia'};
+    }
+    final res = await _postAuth('/auth/refresh', {'refresh_token': refresh});
+    return _saveTokensIfPresent(res);
+  }
+
+  /// Logout Pengguna & Revoke Refresh Token
+  static Future<void> logoutUser() async {
+    final refresh = await SessionService.getRefreshToken();
+    if (refresh != null && refresh.isNotEmpty) {
+      await _postAuth('/auth/user-logout', {'refresh_token': refresh});
+    }
+    await SessionService.clearAuthSession();
+  }
+
+  /// Lupa Kata Sandi
+  static Future<Map<String, dynamic>> forgotPassword(String email) {
+    return _postAuth('/auth/forgot-password', {'email': email});
+  }
+
+  /// Reset Kata Sandi dengan Token
+  static Future<Map<String, dynamic>> resetPassword({
+    required String token,
+    required String password,
+    required String confirmPassword,
+  }) {
+    return _postAuth('/auth/reset-password', {
+      'token': token,
+      'password': password,
+      'confirm_password': confirmPassword,
+    });
+  }
+
+  /// Ambil Profil Aktif (GET /api/v1/me) dengan Bearer Token
+  static Future<Map<String, dynamic>> getMyProfile() async {
+    var access = await SessionService.getAccessToken();
+    if (access == null || access.isEmpty) {
+      return {'success': false, 'message': 'Belum login'};
+    }
+
+    try {
+      var response = await http.get(
+        Uri.parse('$baseUrl/me'),
+        headers: {
+          ..._headers,
+          'Authorization': 'Bearer $access',
+        },
+      ).timeout(const Duration(seconds: 8));
+
+      // Jika access token kedaluwarsa, coba refresh otomatis sekali
+      if (response.statusCode == 401) {
+        final refreshed = await refreshAuthToken();
+        if (refreshed['success'] == true) {
+          access = await SessionService.getAccessToken();
+          if (access != null && access.isNotEmpty) {
+            response = await http.get(
+              Uri.parse('$baseUrl/me'),
+              headers: {
+                ..._headers,
+                'Authorization': 'Bearer $access',
+              },
+            ).timeout(const Duration(seconds: 8));
+          }
+        }
+      }
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return body;
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal memuat profil: $e'};
+    }
   }
 
   /// Track Card Click in Go CMS DB

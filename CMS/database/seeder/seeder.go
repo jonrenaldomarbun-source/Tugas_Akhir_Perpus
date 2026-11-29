@@ -17,6 +17,9 @@ func SeedAll(db *gorm.DB) error {
 	if err := seedUsers(db); err != nil {
 		return err
 	}
+	if err := EnsureDemoAuthAccounts(db); err != nil {
+		return err
+	}
 	if err := seedCategories(db); err != nil {
 		return err
 	}
@@ -43,6 +46,57 @@ func SeedAll(db *gorm.DB) error {
 	}
 
 	log.Println("[Seeder] Seluruh dataset awal berhasil diisi ke database.")
+	return nil
+}
+
+// EnsureDemoAuthAccounts memastikan tersedia 1 akun internal dan 1 akun eksternal siap login untuk pengujian
+func EnsureDemoAuthAccounts(db *gorm.DB) error {
+	demoPwd, err := bcrypt.GenerateFromPassword([]byte("DemoUser123"), 12)
+	if err != nil {
+		return err
+	}
+
+	demoAccounts := []model.User{
+		{
+			Name:            "Pegawai Demo BPK",
+			Email:           "pegawai.demo@bpk.go.id",
+			NipKtp:          "199501012022011001",
+			Password:        string(demoPwd),
+			Role:            model.UserTypeInternal,
+			UserType:        model.UserTypeInternal,
+			Institution:     "BPK RI Perwakilan Provinsi Lampung",
+			UnitKerja:       "Subbagian Umum dan TI",
+			IsEmailVerified: true,
+			IsActive:        true,
+		},
+		{
+			Name:            "Pengunjung Demo Publik",
+			Email:           "publik.demo@gmail.com",
+			Password:        string(demoPwd),
+			Role:            model.UserTypeExternal,
+			UserType:        model.UserTypeExternal,
+			WhatsApp:        "081234567890",
+			IsEmailVerified: true,
+			IsActive:        true,
+		},
+	}
+
+	for _, acc := range demoAccounts {
+		var existing model.User
+		err := db.Where("LOWER(email) = ?", acc.Email).First(&existing).Error
+		if err == gorm.ErrRecordNotFound {
+			if err := db.Create(&acc).Error; err != nil {
+				return err
+			}
+		} else if err == nil {
+			// Pastikan akun demo tetap aktif dan terverifikasi
+			db.Model(&existing).Updates(map[string]interface{}{
+				"is_email_verified": true,
+				"is_active":         true,
+				"user_type":         acc.UserType,
+			})
+		}
+	}
 	return nil
 }
 

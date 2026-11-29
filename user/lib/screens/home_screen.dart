@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../models/auth_user_model.dart';
 import '../models/visitor_model.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
@@ -7,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/video_player_dialog.dart';
 
+import 'auth_screen.dart';
 import 'daftar_hadir_screen.dart';
 import 'booking_buku_screen.dart';
 import 'jadwal_kunjungan_screen.dart';
@@ -22,6 +24,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   VisitorModel? _visitor;
+  AuthUserModel? _authUser;
+
+  String get _displayName {
+    if (_visitor != null && _visitor!.name.trim().isNotEmpty) return _visitor!.name;
+    if (_authUser != null && _authUser!.name.trim().isNotEmpty) return _authUser!.name;
+    return 'Pengunjung';
+  }
+
+  String get _displayType {
+    if (_visitor != null && _visitor!.type.trim().isNotEmpty) return _visitor!.type;
+    if (_authUser != null) return _authUser!.isInternal ? 'Internal' : 'Eksternal';
+    return 'Eksternal';
+  }
 
   @override
   void initState() {
@@ -31,14 +46,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadVisitorSession() async {
     final v = await SessionService.getVisitorSession();
+    final u = await SessionService.getAuthUser();
+    if (!mounted) return;
+    if (u == null) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const AuthScreen()),
+      );
+      return;
+    }
     setState(() {
       _visitor = v;
+      _authUser = u;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasCheckedIn = _visitor?.hasCheckedIn ?? false;
     final isDesktop = ResponsiveBreakpoints.isDesktop(context);
     final isMobile = ResponsiveBreakpoints.isMobile(context);
 
@@ -120,7 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                  if (hasCheckedIn && isDesktop)
+                  if (isDesktop)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
@@ -133,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           const Icon(Icons.check_circle, color: Color(0xFF059669), size: 16),
                           const SizedBox(width: 6),
                           Text(
-                            '${_visitor?.name} (${_visitor?.type})',
+                            '$_displayName ($_displayType)',
                             style: const TextStyle(
                               color: Color(0xFF065F46),
                               fontSize: 12,
@@ -221,14 +244,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Main Body Content (Condition 1 vs Condition 2)
+            // Main Body Content (Langsung tampilkan dashboard layanan setelah login)
             ResponsiveContainer(
               maxWidth: 1200,
               padding: EdgeInsets.symmetric(
                 horizontal: isMobile ? 12 : 24,
                 vertical: 8,
               ),
-              child: hasCheckedIn ? _buildCheckedInView() : _buildCheckInRequiredView(),
+              child: _buildCheckedInView(),
             ),
 
             // Footer
@@ -449,7 +472,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Condition 2: Sudah Check-In (Akses Menu Terbuka)
   Widget _buildCheckedInView() {
-    final isInternal = _visitor?.type == 'Internal';
+    final isInternal = _displayType == 'Internal';
     final isMobile = ResponsiveBreakpoints.isMobile(context);
     final columns = ResponsiveBreakpoints.gridColumns(context, mobile: 2, tablet: 3, desktop: 4);
 
@@ -498,12 +521,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               Text(
-                                'Selamat Datang, ${_visitor?.name}!',
+                                'Selamat Datang, $_displayName!',
                                 style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                'Kategori: ${_visitor?.type} • Akses aktif',
+                                'Kategori: $_displayType • Akses aktif',
                                 style: const TextStyle(color: Colors.white70, fontSize: 11),
                               ),
                             ],
@@ -565,12 +588,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Selamat Datang, ${_visitor?.name}!',
+                            'Selamat Datang, $_displayName!',
                             style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Kategori: ${_visitor?.type} • Anda sekarang dapat mengakses seluruh menu layanan di bawah ini.',
+                            'Kategori: $_displayType • Anda sekarang dapat mengakses seluruh menu layanan di bawah ini.',
                             style: const TextStyle(color: Colors.white70, fontSize: 13),
                           ),
                         ],

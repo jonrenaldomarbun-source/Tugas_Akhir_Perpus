@@ -8,25 +8,11 @@ import (
 	"CMS/internal/handler"
 	"CMS/internal/middleware"
 	"CMS/internal/model"
+	"CMS/internal/repository"
+	"CMS/internal/service"
 
 	"github.com/gin-gonic/gin"
 )
-
-func corsMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
-		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
-		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, PATCH, DELETE")
-
-		if c.Request.Method == "OPTIONS" {
-			c.AbortWithStatus(http.StatusNoContent)
-			return
-		}
-
-		c.Next()
-	}
-}
 
 func SetupRouter() *gin.Engine {
 	if config.AppConfig.AppEnv == "production" {
@@ -35,8 +21,8 @@ func SetupRouter() *gin.Engine {
 
 	r := gin.Default()
 
-	// Pasang Middleware CORS untuk akses Flutter (Web & Desktop & Mobile)
-	r.Use(corsMiddleware())
+	// Pasang Middleware CORS yang dikonfigurasi via .env (menggantikan corsMiddleware() inline)
+	r.Use(middleware.CORSMiddleware())
 
 	// Serve Static Assets & HTML Templates
 	r.Static("/static", "./web/static")
@@ -67,7 +53,9 @@ func SetupRouter() *gin.Engine {
 			})
 		})
 
-		// Public Auth Endpoints
+		// =============================================
+		// AUTENTIKASI ADMIN CMS (sesi cookie / JWT)
+		// =============================================
 		authHandler := handler.NewAuthHandler()
 		auth := api.Group("/auth")
 		{
@@ -81,6 +69,62 @@ func SetupRouter() *gin.Engine {
 				protectedAuth.GET("/me", authHandler.Me)
 				protectedAuth.POST("/change-password", authHandler.ChangePassword)
 			}
+		}
+
+		// =============================================
+		// AUTENTIKASI PENGGUNA (Internal & Eksternal)
+		// =============================================
+		rateLimiter := middleware.NewRateLimiter()
+		authRepo := repository.NewAuthRepository(config.DB)
+		authSvc := service.NewAuthService(authRepo)
+		oauthSvc := service.NewOAuthService(authRepo, authSvc)
+		userAuthHandler := handler.NewUserAuthHandler(authSvc, oauthSvc)
+
+		// Endpoint publik registrasi & login internal BPK (rate-limited)
+		internal := api.Group("/internal")
+		internal.Use(rateLimiter.Limit())
+		{
+			internal.POST("/register", userAuthHandler.RegisterInternal)
+			internal.POST("/login", userAuthHandler.LoginInternal)
+			internal.GET("/verify-email", userAuthHandler.VerifyInternalEmail)
+		}
+
+		// Endpoint publik registrasi & login eksternal / umum (rate-limited + OAuth)
+		external := api.Group("/external")
+		{
+			externalLimited := external.Group("")
+			externalLimited.Use(rateLimiter.Limit())
+			{
+				externalLimited.POST("/register", userAuthHandler.RegisterExternal)
+				externalLimited.POST("/login", userAuthHandler.LoginExternal)
+				externalLimited.GET("/verify-email", userAuthHandler.VerifyExternalEmail)
+			}
+
+			// OAuth 2.0 Google & Facebook (khusus pengguna eksternal)
+			external.GET("/auth/providers", userAuthHandler.OAuthProvidersStatus)
+			external.GET("/auth/google/init", userAuthHandler.GoogleAuthInit)
+			external.GET("/auth/poll", userAuthHandler.OAuthPoll)
+			external.GET("/auth/google", userAuthHandler.GoogleAuthRedirect)
+			external.GET("/auth/google/callback", userAuthHandler.GoogleAuthCallback)
+			external.GET("/auth/facebook", userAuthHandler.FacebookAuthRedirect)
+			external.GET("/auth/facebook/callback", userAuthHandler.FacebookAuthCallback)
+		}
+
+		// Endpoint umum autentikasi (refresh, logout, forgot/reset password) — rate-limited
+		userAuth := api.Group("/auth")
+		userAuth.Use(rateLimiter.Limit())
+		{
+			userAuth.POST("/refresh", userAuthHandler.RefreshToken)
+			userAuth.POST("/user-logout", userAuthHandler.Logout)
+			userAuth.POST("/forgot-password", userAuthHandler.ForgotPassword)
+			userAuth.POST("/reset-password", userAuthHandler.ResetPassword)
+		}
+
+		// Endpoint terproteksi untuk profil pengguna aktif (JWT access token)
+		userProtected := api.Group("")
+		userProtected.Use(middleware.UserAuthMiddleware())
+		{
+			userProtected.GET("/me", userAuthHandler.Me)
 		}
 
 		// Inisialisasi Handlers Modul Operasional CMS & Public

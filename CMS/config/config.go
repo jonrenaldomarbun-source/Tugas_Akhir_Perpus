@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/glebarez/sqlite"
@@ -16,6 +18,8 @@ import (
 type Config struct {
 	AppPort       string
 	AppEnv        string
+	AppBaseURL    string
+	FrontendURL   string
 	DBDriver      string
 	DBHost        string
 	DBPort        string
@@ -26,6 +30,35 @@ type Config struct {
 	JWTSecret     string
 	AdminEmail    string
 	AdminPassword string
+
+	// Konfigurasi Sistem Autentikasi (Internal & Eksternal)
+	InternalEmailDomain  string
+	JWTAccessSecret      string
+	JWTRefreshSecret     string
+	JWTAccessTTL         time.Duration
+	JWTRefreshTTL        time.Duration
+	EmailVerificationTTL time.Duration
+	PasswordResetTTL     time.Duration
+
+	// Konfigurasi SMTP Email
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUser     string
+	SMTPPassword string
+	SMTPFrom     string
+
+	// Konfigurasi OAuth 2.0 (Google & Facebook)
+	GoogleClientID       string
+	GoogleClientSecret   string
+	GoogleRedirectURL    string
+	FacebookClientID     string
+	FacebookClientSecret string
+	FacebookRedirectURL  string
+
+	// Keamanan (CORS & Rate Limiting)
+	CORSAllowedOrigins []string
+	RateLimitMax       int
+	RateLimitWindow    time.Duration
 }
 
 var AppConfig Config
@@ -34,9 +67,26 @@ var DB *gorm.DB
 func LoadConfig() Config {
 	_ = godotenv.Load()
 
+	jwtSecret := getEnv("JWT_SECRET", "BPK-LION-JWT-SECRET-2026-KEY-LAMPUNG")
+
+	internalDomain := strings.ToLower(strings.TrimSpace(getEnv("INTERNAL_EMAIL_DOMAIN", "@bpk.go.id")))
+	if internalDomain != "" && !strings.HasPrefix(internalDomain, "@") {
+		internalDomain = "@" + internalDomain
+	}
+
+	rawOrigins := getEnv("CORS_ALLOWED_ORIGINS", "*")
+	var origins []string
+	for _, o := range strings.Split(rawOrigins, ",") {
+		if trimmed := strings.TrimSpace(o); trimmed != "" {
+			origins = append(origins, trimmed)
+		}
+	}
+
 	cfg := Config{
 		AppPort:       getEnv("APP_PORT", "8080"),
 		AppEnv:        getEnv("APP_ENV", "development"),
+		AppBaseURL:    strings.TrimRight(getEnv("APP_BASE_URL", "http://localhost:8080"), "/"),
+		FrontendURL:   strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:3000"), "/"),
 		DBDriver:      getEnv("DB_DRIVER", "auto"),
 		DBHost:        getEnv("DB_HOST", "localhost"),
 		DBPort:        getEnv("DB_PORT", "5432"),
@@ -44,9 +94,34 @@ func LoadConfig() Config {
 		DBPassword:    getEnv("DB_PASSWORD", "postgres"),
 		DBName:        getEnv("DB_NAME", "lion_perpus_db"),
 		DBSSLMode:     getEnv("DB_SSLMODE", "disable"),
-		JWTSecret:     getEnv("JWT_SECRET", "BPK-LION-JWT-SECRET-2026-KEY-LAMPUNG"),
+		JWTSecret:     jwtSecret,
 		AdminEmail:    getEnv("ADMIN_EMAIL", "pustaka.lampung@bpk.go.id"),
 		AdminPassword: getEnv("ADMIN_PASSWORD", "BPKLampung2026!"),
+
+		InternalEmailDomain:  internalDomain,
+		JWTAccessSecret:      getEnv("JWT_ACCESS_SECRET", jwtSecret),
+		JWTRefreshSecret:     getEnv("JWT_REFRESH_SECRET", jwtSecret+"-REFRESH"),
+		JWTAccessTTL:         time.Duration(getEnvInt("JWT_ACCESS_TTL_MINUTES", 15)) * time.Minute,
+		JWTRefreshTTL:        time.Duration(getEnvInt("JWT_REFRESH_TTL_DAYS", 7)) * 24 * time.Hour,
+		EmailVerificationTTL: time.Duration(getEnvInt("EMAIL_VERIFICATION_TTL_MINUTES", 60)) * time.Minute,
+		PasswordResetTTL:     time.Duration(getEnvInt("PASSWORD_RESET_TTL_MINUTES", 30)) * time.Minute,
+
+		SMTPHost:     getEnv("SMTP_HOST", "smtp.gmail.com"),
+		SMTPPort:     getEnvInt("SMTP_PORT", 587),
+		SMTPUser:     getEnv("SMTP_USER", ""),
+		SMTPPassword: getEnv("SMTP_PASSWORD", ""),
+		SMTPFrom:     getEnv("SMTP_FROM", "Perpustakaan BPK RI Perwakilan Lampung <pustaka.lampung@bpk.go.id>"),
+
+		GoogleClientID:       getEnv("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret:   getEnv("GOOGLE_CLIENT_SECRET", ""),
+		GoogleRedirectURL:    getEnv("GOOGLE_REDIRECT_URL", "http://localhost:8080/api/v1/external/auth/google/callback"),
+		FacebookClientID:     getEnv("FACEBOOK_CLIENT_ID", ""),
+		FacebookClientSecret: getEnv("FACEBOOK_CLIENT_SECRET", ""),
+		FacebookRedirectURL:  getEnv("FACEBOOK_REDIRECT_URL", "http://localhost:8080/api/v1/external/auth/facebook/callback"),
+
+		CORSAllowedOrigins: origins,
+		RateLimitMax:       getEnvInt("RATE_LIMIT_MAX_REQUESTS", 10),
+		RateLimitWindow:    time.Duration(getEnvInt("RATE_LIMIT_WINDOW_SECONDS", 60)) * time.Second,
 	}
 
 	AppConfig = cfg
@@ -109,3 +184,14 @@ func getEnv(key, defaultVal string) string {
 	return defaultVal
 }
 
+func getEnvInt(key string, defaultVal int) int {
+	valStr := strings.TrimSpace(os.Getenv(key))
+	if valStr == "" {
+		return defaultVal
+	}
+	val, err := strconv.Atoi(valStr)
+	if err != nil {
+		return defaultVal
+	}
+	return val
+}
