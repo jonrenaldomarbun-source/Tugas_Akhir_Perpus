@@ -1,0 +1,107 @@
+{{ define "components/sidebar.html" }}
+    <!-- SIDEBAR NAVIGASI -->
+    <aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-surface-container overflow-y-auto">
+      <div class="flex flex-col gap-5">
+        <!-- BRANDING LOGO LION & JUDUL PORTAL -->
+        <div class="px-5 flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+          <!-- ========================================================================= -->
+          <!-- SLOT LOGO LION (Custom Path CMS: /assets/images/logo-lion.png)            -->
+          <!-- File lokal: CMS/web/static/images/logo-lion.png                          -->
+          <!-- ========================================================================= -->
+          <img src="../static/images/lion.png" alt="Logo LION" class="w-10 h-10 object-contain rounded-xl shrink-0 shadow-xs border border-primary/10" onerror="this.onerror=null; this.src='/static/images/logo-lion.png';">
+          <div class="min-w-0">
+            <div class="text-base text-primary tracking-tight font-bold truncate">LION Portal</div>
+            <div class="text-[11px] text-on-surface-variant font-medium truncate">Library On haNd • Admin</div>
+          </div>
+        </div>
+
+        <!-- MENU NAVIGASI ARSIP -->
+        <div class="px-4">
+          <div class="px-2 text-[11px] uppercase tracking-wider text-on-surface-variant font-bold mb-2">Navigasi Arsip</div>
+          <nav class="flex flex-col gap-1" id="sidebar-nav">
+            <button onclick="navigateTo('dashboard')" data-route="dashboard" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-xs font-semibold bg-primary text-on-primary shadow-sm">
+              <span class="material-symbols-outlined text-[19px]">dashboard</span>
+              Dashboard Utama
+            </button>
+            <button onclick="navigateTo('daftar-hadir')" data-route="daftar-hadir" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-xs font-medium">
+              <span class="material-symbols-outlined text-[19px]">how_to_reg</span>
+              Daftar Hadir
+            </button>
+            <button onclick="navigateTo('booking-buku')" data-route="booking-buku" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-xs font-medium">
+              <span class="material-symbols-outlined text-[19px]">assignment_return</span>
+              Booking Buku
+            </button>
+            <button onclick="navigateTo('jadwal-kunjungan')" data-route="jadwal-kunjungan" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-xs font-medium">
+              <span class="material-symbols-outlined text-[19px]">calendar_month</span>
+              Jadwal Kunjungan
+            </button>
+            <button onclick="navigateTo('katalog-buku')" data-route="katalog-buku" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-xs font-medium">
+              <span class="material-symbols-outlined text-[19px]">auto_stories</span>
+              Katalog Buku
+            </button>
+            <button onclick="navigateTo('koleksi-pdf')" data-route="koleksi-pdf" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-xs font-medium">
+              <span class="material-symbols-outlined text-[19px]">picture_as_pdf</span>
+              Koleksi PDF
+            </button>
+            <button onclick="navigateTo('survey-kepuasan')" data-route="survey-kepuasan" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-xs font-medium">
+              <span class="material-symbols-outlined text-[19px]">sentiment_satisfied</span>
+              Survey Kepuasan
+            </button>
+            <button onclick="navigateTo('pusat-laporan')" data-route="pusat-laporan" class="nav-item w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-xs font-medium">
+              <span class="material-symbols-outlined text-[19px]">bar_chart</span>
+              Pusat Laporan &amp; Ekspor
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- KIRI BAWAH SIDEBAR: BPK PERWAKILAN LAMPUNG + DASHBOARD PORTAL LION + PROFIL USER + PASSWORD + LOGOUT -->
+      <div class="px-4 pt-3 flex flex-col gap-2 mt-auto">
+        <!-- 1. BORDER/TULISAN: BPK PERWAKILAN LAMPUNG -->
+        <div class="p-2.5 rounded-xl bg-surface-container/80 flex items-center justify-between border border-surface-container-high">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
+            <span class="text-xs text-on-surface font-bold">BPK Perwakilan Lampung</span>
+          </div>
+          <span class="text-[10px] bg-tertiary/15 text-tertiary-fixed-dim px-2 py-0.5 rounded-full font-bold">v2.4</span>
+        </div>
+
+        <!-- 2. BOX/BORDER: DASHBOARD PORTAL LION & MENU PROFIL PENGGUNA TERPADU -->
+        <div class="p-3.5 rounded-2xl bg-white shadow-xs border border-surface-container-high flex flex-col gap-2.5">
+          <!-- Header Card: Dashboard Portal LION -->
+          <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse"></span>
+              <span class="text-[11px] font-bold tracking-wider text-primary uppercase">Dashboard Portal LION</span>
+            </div>
+            <span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold">Online</span>
+          </div>
+
+          <!-- Informasi Profil User -->
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-xs">
+              <span class="material-symbols-outlined text-[19px]">person</span>
+            </div>
+            <div class="flex flex-col min-w-0 flex-1">
+              <div id="headerAdminName" class="text-xs font-bold text-gray-900 truncate">Pustakawan Admin</div>
+              <div id="headerAdminNip" class="text-[10px] text-gray-500 font-mono truncate">NIP. 19880412 201101 1 003</div>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi: Ganti Password (Ikon Saja + Tooltip) & Tombol Logout -->
+          <div class="flex items-center gap-2 pt-1 border-t border-gray-100">
+            <!-- Tombol Ganti Password: Ikon Saja dengan Tooltip -->
+            <button type="button" onclick="toggleModal('passwordModal', true)" title="Ganti Password Kedinasan" class="w-9 h-9 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 flex items-center justify-center transition-all group relative shrink-0">
+              <span class="material-symbols-outlined text-[18px]">key</span>
+            </button>
+
+            <!-- Tombol Logout -->
+            <button type="button" onclick="logoutSystem()" class="flex-1 py-2 px-3 rounded-xl bg-[#800000] hover:bg-[#660000] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all">
+              <span class="material-symbols-outlined text-[16px]">logout</span>
+              <span>Log Out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+{{ end }}

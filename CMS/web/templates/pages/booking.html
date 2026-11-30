@@ -1,0 +1,71 @@
+{{ define "pages/booking.html" }}
+        <section id="view-booking-buku" class="view-section hidden fade-in flex flex-col gap-5">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col gap-5">
+            
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <span class="material-symbols-outlined text-blue-600 text-[26px]">menu_book</span>
+                  <h2 class="text-xl md:text-2xl font-bold text-gray-900">Pengajuan Booking &amp; Peminjaman Buku</h2>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">
+                  Masa peminjaman standar berlaku <strong class="text-gray-700">21 hari</strong> dari tanggal pinjam. Admin dapat menandai buku yang telah dikembalikan sebelum atau sesudah 21 hari.
+                </p>
+              </div>
+              <div class="flex items-center gap-2.5 self-start lg:self-center">
+                <button onclick="toggleModal('modalBookingBaru', true)" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-all">
+                  <span class="material-symbols-outlined text-[16px]">add</span> Tambah Booking
+                </button>
+                <button onclick="exportBookingExcel()" class="w-9 h-9 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center transition-all" title="Export Excel">
+                  <span class="material-symbols-outlined text-[20px]">table_view</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Pills + Search Input -->
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-2 border-t border-gray-100">
+              <div class="flex flex-wrap items-center gap-2" id="booking-filter-tabs">
+                <button onclick="filterBookings('all', this)" class="bk-tab px-3.5 py-1.5 rounded-full bg-gray-900 text-white text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                  Semua <span id="bk-count-all" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[11px]">10</span>
+                </button>
+                <button onclick="filterBookings('borrowed', this)" class="bk-tab px-3.5 py-1.5 rounded-full bg-blue-50/70 border border-blue-200 text-blue-700 hover:bg-blue-100/70 text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                  <span class="material-symbols-outlined text-[15px]">book</span> Sedang Dipinjam <span id="bk-count-dipinjam" class="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-800 text-[11px]">3</span>
+                </button>
+                <button onclick="filterBookings('returned', this)" class="bk-tab px-3.5 py-1.5 rounded-full bg-emerald-50/70 border border-emerald-200 text-emerald-700 hover:bg-emerald-100/70 text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                  <span class="material-symbols-outlined text-[15px]">check_circle</span> Sudah Dikembalikan <span id="bk-count-dikembalikan" class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[11px]">5</span>
+                </button>
+                <button onclick="filterBookings('overdue', this)" class="bk-tab px-3.5 py-1.5 rounded-full bg-rose-50/70 border border-rose-200 text-rose-700 hover:bg-rose-100/70 text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                  <span class="material-symbols-outlined text-[15px]">warning</span> Lewat 21 Hari <span id="bk-count-terlambat" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 text-[11px]">2</span>
+                </button>
+              </div>
+
+              <div class="flex items-center w-full xl:w-80">
+                <input id="bookingSearchInput" onkeyup="searchBookingTable(this.value)" type="text" placeholder="Cari nama, no/judul buku..." class="w-full px-3.5 py-1.5 text-xs bg-white border border-gray-200 rounded-l-lg focus:outline-none focus:border-blue-500">
+                <button onclick="searchBookingTable(document.getElementById('bookingSearchInput').value)" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-r-lg inline-flex items-center gap-1 shrink-0">
+                  <span class="material-symbols-outlined text-[15px]">search</span> Cari
+                </button>
+              </div>
+            </div>
+
+            <!-- Tabel Booking Buku -->
+            <div class="overflow-x-auto border border-gray-100 rounded-xl">
+              <table class="w-full text-left border-collapse data-table min-w-[960px]">
+                <thead>
+                  <tr class="bg-gray-50/90 text-gray-500 text-[11px] uppercase font-bold tracking-wider border-b border-gray-100">
+                    <th class="py-3.5 px-4 text-center w-12">NO</th>
+                    <th class="py-3.5 px-4">NAMA PEMINJAM &amp; KONTAK</th>
+                    <th class="py-3.5 px-4">BUKU YANG DIPINJAM</th>
+                    <th class="py-3.5 px-4">MASA PINJAM (21 HARI)</th>
+                    <th class="py-3.5 px-4 text-center">STATUS PENGEMBALIAN</th>
+                    <th class="py-3.5 px-5 text-right">AKSI</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 text-xs" id="booking-table-body">
+                  <!-- Rendered via JS / dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+{{ end }}

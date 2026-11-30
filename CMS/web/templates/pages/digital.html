@@ -1,0 +1,33 @@
+{{ define "pages/digital.html" }}
+        <section id="view-koleksi-pdf" class="view-section hidden fade-in flex flex-col gap-6">
+          <div class="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-serif-title text-2xl font-bold text-on-surface">Koleksi PDF &amp; Katalog Digital</h2>
+              <p class="text-xs text-on-surface-variant mt-1">Repositori naskah digital, LHP publik, jurnal tata kelola, dan e-book kedinasan dengan proteksi watermarking NIP otomatis.</p>
+            </div>
+            <button onclick="openAddDigitalModal()" class="px-5 py-2.5 rounded-full bg-inverse-surface text-inverse-on-surface hover:bg-on-surface text-xs font-semibold flex items-center gap-2 shadow-xs transition-all">
+              <span class="material-symbols-outlined text-[18px] text-tertiary-fixed-dim">upload_file</span> + Unggah PDF Baru
+            </button>
+          </div>
+
+          <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse data-table min-w-[900px]">
+                <thead>
+                  <tr class="bg-surface-container text-on-surface-variant text-xs uppercase font-bold">
+                    <th class="py-3.5 px-4 text-center w-12">No</th>
+                    <th class="py-3.5 px-5">Judul Koleksi Dokumen</th>
+                    <th class="py-3.5 px-4">Kategori</th>
+                    <th class="py-3.5 px-4">Ukuran &amp; Halaman</th>
+                    <th class="py-3.5 px-5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-surface-container text-xs" id="digital-table-body">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+{{ end }}

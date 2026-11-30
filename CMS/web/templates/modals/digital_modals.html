@@ -1,0 +1,62 @@
+{{ define "modals/digital_modals.html" }}
+  <!-- ========================================================================= -->
+  <!-- MODAL: UNGGAH NASKAH DIGITAL / PDF BARU                                   -->
+  <!-- ========================================================================= -->
+  <div id="modalTambahKoleksiDigital" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Unggah Naskah PDF Digital</h3>
+          <p class="text-[11px] text-gray-500">Publikasikan e-book, LHP publik, jurnal, atau buletin kedinasan ke database SIKD</p>
+        </div>
+        <button onclick="toggleModal('modalTambahKoleksiDigital', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitNewDigitalDoc(this);" class="flex flex-col gap-3 text-xs" enctype="multipart/form-data">
+        <div>
+          <label class="font-semibold block mb-1">Judul Dokumen Digital *</label>
+          <input name="title" required placeholder="Contoh: LHP Kepatuhan Belanja Daerah TA 2025" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Nomor Registrasi SIKD *</label>
+            <input name="reg_number" required placeholder="LHP-2026/LKPD-LPG/01" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200 font-mono">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Kategori Dokumen</label>
+            <select name="category_name" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="Audit Keuangan">Audit Keuangan (LHP)</option>
+              <option value="Hukum">Hukum &amp; Peraturan</option>
+              <option value="Manajemen">Manajemen &amp; Akuntansi</option>
+              <option value="Teknologi Informasi">Teknologi Informasi</option>
+              <option value="Publik">Publikasi Umum</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Penulis / Satker Penerbit</label>
+            <input name="author" value="BPK RI Perwakilan Provinsi Lampung" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Jumlah Halaman</label>
+            <input name="page_count" type="number" min="1" value="48" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Sinopsis / Ringkasan Dokumen</label>
+          <textarea name="synopsis" rows="2" placeholder="Ringkasan singkat isi laporan atau naskah publikasi..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200"></textarea>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Pilih Berkas PDF Dokumen *</label>
+          <input name="pdf_file" type="file" accept=".pdf" class="w-full px-3 py-1.5 text-xs bg-surface-container-low border border-gray-200 rounded-lg file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-gray-800 file:text-white file:text-xs">
+          <p class="text-[10px] text-gray-400 mt-0.5">Format file: Dokumen PDF resmi (Maksimal 25 MB). Dokumen dilindungi DRM watermarking otomatis.</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modalTambahKoleksiDigital', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan &amp; Publikasikan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+{{ end }}

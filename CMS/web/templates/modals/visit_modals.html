@@ -1,0 +1,139 @@
+{{ define "modals/visit_modals.html" }}
+  <!-- ===================================================================== -->
+  <!-- MODAL LIHAT SURAT KUNJUNGAN (POIN 5: PRATINJAU SURAT KUNJUNGAN)       -->
+  <!-- ===================================================================== -->
+  <div id="modalLihatSuratKunjungan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 my-8 border border-gray-200">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex items-center gap-2 text-primary">
+          <span class="material-symbols-outlined text-[24px]">description</span>
+          <div>
+            <h3 class="font-bold text-base text-gray-900">Surat Permohonan Kunjungan Kedinasan</h3>
+            <p id="suratModalSubtitle" class="text-[11px] text-gray-500">Berkas verifikasi resmi pemohon kunjungan perpustakaan</p>
+          </div>
+        </div>
+        <button onclick="toggleModal('modalLihatSuratKunjungan', false)" type="button" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+
+      <!-- Preview Surat Kunjungan Standar Kedinasan -->
+      <div class="border border-gray-200 rounded-xl p-6 bg-gray-50/60 flex flex-col gap-4 text-xs font-serif leading-relaxed shadow-2xs">
+        <div class="text-center border-b pb-3 font-sans">
+          <h4 id="suratModalInstansi" class="font-bold text-sm text-gray-900 uppercase">PEMERINTAH KABUPATEN PESAWARAN</h4>
+          <p id="suratModalPerihal" class="text-xs text-gray-600">Perihal: Permohonan Kunjungan Riset &amp; Studi Banding Tata Kelola</p>
+          <span id="suratModalNomor" class="text-[11px] font-mono text-gray-400">Nomor: 045.2/112/BPP/2026</span>
+        </div>
+        <div>
+          <p>Kepada Yth.<br><strong>Kepala BPK RI Perwakilan Provinsi Lampung</strong><br>c.q. Pengelola Perpustakaan LION<br>di Bandar Lampung</p>
+          <p class="mt-2.5 text-justify">
+            Dengan hormat, sehubungan dengan program penguatan literasi akuntabilitas pengelolaan keuangan dan riset tata kelola perpustakaan digital, kami bermaksud mengajukan permohonan kunjungan audiensi kedinasan yang direncanakan pada:
+          </p>
+          <div class="my-3 p-3.5 bg-white rounded-xl border border-gray-200 font-sans text-xs flex flex-col gap-1.5 shadow-2xs">
+            <div><span class="w-36 inline-block text-gray-500">Tanggal &amp; Waktu:</span> <strong id="suratModalJadwal">-</strong></div>
+            <div><span class="w-36 inline-block text-gray-500">Lokasi / Ruangan:</span> <strong id="suratModalRuangan">-</strong></div>
+            <div><span class="w-36 inline-block text-gray-500">Penanggung Jawab:</span> <strong id="suratModalPj">-</strong></div>
+            <div><span class="w-36 inline-block text-gray-500">Keperluan:</span> <strong id="suratModalKeperluan">-</strong></div>
+          </div>
+          <p class="text-justify">
+            Demikian surat permohonan kunjungan ini kami sampaikan, atas perhatian dan kerja sama yang baik kami haturkan terima kasih.
+          </p>
+        </div>
+        <div class="text-right pt-2 font-sans">
+          <p class="text-xs text-gray-500">Tertanda Penanggung Jawab Pemohon,</p>
+          <strong id="suratModalTtd" class="text-xs text-gray-900 mt-6 inline-block border-b border-gray-400 pb-0.5">-</strong>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2 border-t">
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-[16px]">print</span> Cetak Surat A4
+        </button>
+        <button onclick="toggleModal('modalLihatSuratKunjungan', false)" class="px-5 py-2 rounded-xl bg-primary-container text-white text-xs font-semibold hover:bg-primary transition-all">
+          Tutup Pratinjau
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INPUT KUNJUNGAN BARU (DENGAN UNGGAH SURAT KEDINASAN RESMI)         -->
+  <!-- ========================================================================= -->
+  <div id="modal-input-kunjungan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Formulir Rencana Kunjungan Baru</h3>
+          <p class="text-[11px] text-gray-500">Pencatatan agenda kunjungan kedinasan &amp; unggah berkas surat permohonan</p>
+        </div>
+        <button onclick="toggleModal('modal-input-kunjungan', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); addVisitRow(this);" class="flex flex-col gap-3 text-xs" enctype="multipart/form-data">
+        <div>
+          <label class="font-semibold block mb-1">Nama Instansi / Lembaga *</label>
+          <input name="instansi" required placeholder="Contoh: Bappeda Kab. Pesawaran" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Nama Penanggung Jawab *</label>
+          <input name="pj" required placeholder="Nama lengkap &amp; gelar" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">No. WhatsApp / HP</label>
+            <input name="phone" placeholder="081234567890" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Email Dinas</label>
+            <input name="email" type="email" placeholder="humas@instansi.go.id" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Keperluan *</label>
+            <select name="keperluan" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option>Studi Banding Tata Kelola</option>
+              <option>Riset Skripsi &amp; LHP Terbuka</option>
+              <option>Literasi Akuntansi Publik</option>
+              <option>Audiensi &amp; Koordinasi Pengawasan</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Ruangan</label>
+            <select name="ruangan" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option>Ruang Rapat Lantai 2</option>
+              <option>Ruang Baca LION</option>
+              <option>Auditorium Mini LION</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Tanggal Kunjungan</label>
+            <input name="visit_date" type="date" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Sesi Waktu</label>
+            <select name="time_slot" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option>09:00 WIB</option>
+              <option>10:30 WIB</option>
+              <option>13:30 WIB</option>
+              <option>15:00 WIB</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Estimasi Tamu</label>
+            <input name="total_visitor" type="number" min="1" value="10" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Unggah Surat Permohonan Kunjungan (Opsional / PDF)</label>
+          <input name="visit_letter" type="file" accept=".pdf,.doc,.docx" class="w-full px-3 py-1.5 text-xs bg-surface-container-low border border-gray-200 rounded-lg file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-gray-800 file:text-white file:text-xs">
+          <p class="text-[10px] text-gray-400 mt-0.5">Format file: PDF (Maksimal 5 MB)</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modal-input-kunjungan', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+{{ end }}

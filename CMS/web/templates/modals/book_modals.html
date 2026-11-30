@@ -1,0 +1,243 @@
+{{ define "modals/book_modals.html" }}
+  <!-- ===================================================================== -->
+  <!-- MODAL EDIT BUKU FISIK (SESUAI PERSIS DESAIN GAMBAR 2)                 -->
+  <!-- ===================================================================== -->
+  <div id="modalEditBuku" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden my-6 border border-gray-200">
+      <!-- HEADER GELAP SESUAI GAMBAR 2 -->
+      <div class="bg-[#1f1f1f] text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[#facc15] text-[22px] mt-0.5">edit_note</span>
+          <div>
+            <h3 class="font-bold text-base text-white">Edit Data Buku Fisik</h3>
+            <p class="text-xs text-gray-300 mt-0.5">Perbarui rincian informasi dan stok buku fisik di katalog</p>
+          </div>
+        </div>
+        <button onclick="toggleModal('modalEditBuku', false)" type="button" class="text-gray-400 hover:text-white transition-colors">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- FORM BODY SESUAI PERSIS GAMBAR 2 -->
+      <form onsubmit="event.preventDefault(); saveEditedBook();" class="p-6 flex flex-col gap-3.5 text-xs">
+        <!-- 1. JUDUL BUKU * -->
+        <div>
+          <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">
+            JUDUL BUKU <span class="text-rose-500">*</span>
+          </label>
+          <input id="editBookTitle" required placeholder="Algoritma" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 font-medium">
+        </div>
+
+        <!-- 2. CALL NUMBER / NO BUKU & PENGARANG -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">CALL NUMBER / NO BUKU</label>
+            <input id="editBookDdc" required placeholder="234" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENGARANG</label>
+            <input id="editBookAuthor" required placeholder="gaikat" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <!-- 3. SUBJEK / KATEGORI & JUMLAH STOK / EKSEMPLAR * -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">SUBJEK / KATEGORI</label>
+            <select id="editBookCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs bg-white focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+              <option value="Keuangan">Audit Keuangan</option>
+              <option value="Hukum">Ilmu Hukum</option>
+              <option value="Teknologi Informasi">Teknologi Informasi</option>
+              <option value="Manajemen">Manajemen Publik</option>
+              <option value="Pemeriksaan & Audit">Pemeriksaan &amp; Audit</option>
+              <option value="Laporan Hasil Pemeriksaan">LHP Publik</option>
+              <option value="Perpajakan Daerah">Perpajakan Daerah</option>
+              <option value="Statistika & Riset">Statistika &amp; Riset</option>
+              <option value="Tata Kelola BPK">Tata Kelola BPK</option>
+              <option value="Ekonomi Pembangunan">Ekonomi Pembangunan</option>
+              <option value="Referensi Umum">Referensi Umum</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">
+              JUMLAH STOK / EKSEMPLAR <span class="text-rose-500">*</span>
+            </label>
+            <input id="editBookStock" type="number" min="0" required placeholder="5" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <!-- 4. EDISI & PENERBIT & TAHUN -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">EDISI</label>
+            <input id="editBookEdition" placeholder="wowo" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENERBIT &amp; TAHUN</label>
+            <input id="editBookPublisher" placeholder="sbs" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <!-- 5. ISBN & BAHASA -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">ISBN</label>
+            <input id="editBookIsbn" placeholder="sfb" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">BAHASA</label>
+            <input id="editBookLanguage" placeholder="Indonesia" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <!-- 6. TAHUN TERBIT & DESKRIPSI FISIK BUKU -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">TAHUN TERBIT</label>
+            <input id="editBookYear" placeholder="2023" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">DESKRIPSI FISIK BUKU</label>
+            <input id="editBookDesc" placeholder="250 Halaman ; 24 cm." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <!-- 7. GANTI COVER SAMPUL (OPSIONAL) -->
+        <div>
+          <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">GANTI COVER SAMPUL (OPSIONAL)</label>
+          <div class="w-full px-3.5 py-2 rounded-xl border border-gray-300 flex items-center justify-between bg-white">
+            <input type="file" id="editBookCoverFile" accept="image/*" class="text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#1A1A1A] file:text-white hover:file:bg-black cursor-pointer">
+            <input type="hidden" id="editBookCoverUrl">
+          </div>
+          <span class="text-[11px] text-gray-400 mt-1 block">Format gambar: JPG, PNG, WEBP (Maksimal 2 MB)</span>
+        </div>
+
+        <!-- FOOTER BUTTONS SESUAI GAMBAR 2 -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-gray-100 mt-1">
+          <button type="button" onclick="toggleModal('modalEditBuku', false)" class="w-1/2 py-2.5 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-all text-center">
+            Batal
+          </button>
+          <button type="submit" class="w-1/2 py-2.5 px-4 rounded-xl bg-[#1A1A1A] hover:bg-black text-white font-bold text-xs inline-flex items-center justify-center gap-2 transition-all shadow-sm">
+            <span class="material-symbols-outlined text-[16px]">save</span> Perbarui Buku
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL TAMBAH BUKU BARU (LENGKAP TERSIMPAN KE DATABASE)                 -->
+  <!-- ===================================================================== -->
+  <div id="modalTambahBuku" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden my-6 border border-gray-200">
+      <div class="bg-[#1f1f1f] text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[#facc15] text-[22px] mt-0.5">add_circle</span>
+          <div>
+            <h3 class="font-bold text-base text-white">Tambah Data Buku Fisik Baru</h3>
+            <p class="text-xs text-gray-300 mt-0.5">Input koleksi buku fisik baru ke dalam basis data katalog BPK</p>
+          </div>
+        </div>
+        <button onclick="toggleModal('modalTambahBuku', false)" type="button" class="text-gray-400 hover:text-white transition-colors">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitNewBook();" class="p-6 flex flex-col gap-3.5 text-xs">
+        <div>
+          <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">
+            JUDUL BUKU <span class="text-rose-500">*</span>
+          </label>
+          <input id="addBookTitle" required placeholder="Contoh: Tata Kelola Keuangan Negara & Daerah" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 font-medium">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">CALL NUMBER / NO BUKU <span class="text-rose-500">*</span></label>
+            <input id="addBookDdc" required placeholder="657.45 KEU t" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENGARANG <span class="text-rose-500">*</span></label>
+            <input id="addBookAuthor" required placeholder="Nama Pengarang" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">SUBJEK / KATEGORI</label>
+            <select id="addBookCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs bg-white focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+              <option value="Keuangan">Audit Keuangan</option>
+              <option value="Hukum">Ilmu Hukum</option>
+              <option value="Teknologi Informasi">Teknologi Informasi</option>
+              <option value="Manajemen">Manajemen Publik</option>
+              <option value="Pemeriksaan & Audit">Pemeriksaan &amp; Audit</option>
+              <option value="Laporan Hasil Pemeriksaan">LHP Publik</option>
+              <option value="Perpajakan Daerah">Perpajakan Daerah</option>
+              <option value="Statistika & Riset">Statistika &amp; Riset</option>
+              <option value="Tata Kelola BPK">Tata Kelola BPK</option>
+              <option value="Ekonomi Pembangunan">Ekonomi Pembangunan</option>
+              <option value="Referensi Umum">Referensi Umum</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">
+              JUMLAH STOK / EKSEMPLAR <span class="text-rose-500">*</span>
+            </label>
+            <input id="addBookStock" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">EDISI</label>
+            <input id="addBookEdition" placeholder="Cetakan ke-1" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENERBIT &amp; TAHUN</label>
+            <input id="addBookPublisher" placeholder="Salemba Empat" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">ISBN</label>
+            <input id="addBookIsbn" placeholder="978-602-..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">BAHASA</label>
+            <input id="addBookLanguage" value="Indonesia" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">TAHUN TERBIT</label>
+            <input id="addBookYear" value="2026" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+          <div>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">DESKRIPSI FISIK BUKU</label>
+            <input id="addBookDesc" placeholder="300 Halaman ; 24 cm." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+          </div>
+        </div>
+
+        <div>
+          <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">COVER SAMPUL (OPSIONAL)</label>
+          <div class="w-full px-3.5 py-2 rounded-xl border border-gray-300 flex items-center justify-between bg-white">
+            <input type="file" id="addBookCoverFile" accept="image/*" class="text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#1A1A1A] file:text-white hover:file:bg-black cursor-pointer">
+          </div>
+          <span class="text-[11px] text-gray-400 mt-1 block">Format gambar: JPG, PNG, WEBP (Maksimal 2 MB)</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-gray-100 mt-1">
+          <button type="button" onclick="toggleModal('modalTambahBuku', false)" class="w-1/2 py-2.5 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-all text-center">
+            Batal
+          </button>
+          <button type="submit" class="w-1/2 py-2.5 px-4 rounded-xl bg-primary-container hover:bg-primary text-white font-bold text-xs inline-flex items-center justify-center gap-2 transition-all shadow-sm">
+            <span class="material-symbols-outlined text-[16px]">save</span> Simpan Buku Baru
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+{{ end }}

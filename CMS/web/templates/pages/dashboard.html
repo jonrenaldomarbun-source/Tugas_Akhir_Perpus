@@ -1,0 +1,108 @@
+{{ define "pages/dashboard.html" }}
+        <section id="view-dashboard" class="view-section fade-in flex flex-col gap-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+            <div onclick="navigateTo('booking-buku')" class="cursor-pointer bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex flex-col justify-between hover:-translate-y-0.5 transition-all">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs text-gray-500 font-medium">Peminjaman Aktif</span>
+                <div class="w-8 h-8 rounded-lg bg-[#800000]/10 flex items-center justify-center text-[#800000]">
+                  <span class="material-symbols-outlined text-[18px]">auto_stories</span>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="dash-active-borrows" class="font-serif-title text-2xl font-bold text-on-surface">3</span>
+                  <span class="text-xs text-gray-500">Buku</span>
+                </div>
+                <div id="dash-active-growth" class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+                  Sirkulasi Aktif
+                </div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('booking-buku')" class="cursor-pointer bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex flex-col justify-between hover:-translate-y-0.5 transition-all">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs text-gray-500 font-medium">Peringatan Terlambat</span>
+                <div class="w-8 h-8 rounded-lg bg-red-100 text-[#ba1a1a] flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">warning</span>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="dash-overdue-count" class="font-serif-title text-2xl font-bold text-[#ba1a1a]">2</span>
+                  <span class="text-xs text-gray-500">Eksemplar</span>
+                </div>
+                <div id="dash-overdue-badge" class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-[#ba1a1a] text-[11px] font-semibold">
+                  Lewat 21 Hari
+                </div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('daftar-hadir')" class="cursor-pointer bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex flex-col justify-between hover:-translate-y-0.5 transition-all">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs text-gray-500 font-medium">Presensi Face Recog</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">face</span>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="dash-face-att-count" class="font-serif-title text-2xl font-bold text-on-surface">385</span>
+                  <span class="text-xs text-gray-500">Tamu</span>
+                </div>
+                <div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+                  Biometrik Gate Aktif
+                </div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('daftar-hadir')" class="cursor-pointer bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex flex-col justify-between hover:-translate-y-0.5 transition-all">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs text-gray-500 font-medium">Presensi Manual</span>
+                <div class="w-8 h-8 rounded-lg bg-gray-100 text-gray-700 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">person_check</span>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="dash-manual-att-count" class="font-serif-title text-2xl font-bold text-on-surface">42</span>
+                  <span class="text-xs text-gray-500">Tamu</span>
+                </div>
+                <div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[11px] font-semibold">
+                  Resepsionis TU
+                </div>
+              </div>
+            </div>
+
+            <div onclick="navigateTo('survey-kepuasan')" class="cursor-pointer bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex flex-col justify-between hover:-translate-y-0.5 transition-all">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs text-gray-500 font-medium">Indeks Kepuasan (IKP)</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-100 text-[#735c00] flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">star</span>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="dash-ikp-score" class="font-serif-title text-2xl font-bold text-on-surface">3.3</span>
+                  <span class="text-xs text-gray-500">/ 5.0</span>
+                </div>
+                <div id="dash-ikp-badge" class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-[#735c00] text-[11px] font-semibold">
+                  13 Rating Masuk
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-surface-container-low to-white rounded-xl p-4 border border-gray-200 shadow-sm flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-gray-700 font-bold">Rekap 1-Klik</span>
+                <span id="dash-rekap-month" class="text-[10px] px-2 py-0.5 rounded bg-gray-200 font-semibold text-gray-700">Nov 2026</span>
+              </div>
+              <p class="text-[11px] text-gray-500 mb-3">Ekspor terpadu seluruh aktivitas</p>
+              <button onclick="navigateTo('pusat-laporan')" class="w-full bg-[#800000] hover:bg-[#660000] text-white rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 shadow transition-all" type="button">
+                <span class="material-symbols-outlined text-[16px]">cloud_download</span>
+                Pusat Laporan
+              </button>
+            </div>
+          </div>
+        </section>
+
+{{ end }}

@@ -1,0 +1,25 @@
+{{ define "modals/auth_modals.html" }}
+  <!-- Modal: Ganti Password -->
+  <div id="passwordModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="font-serif-title text-lg font-bold text-primary">Ganti Kata Sandi Admin</h3>
+        <button onclick="toggleModal('passwordModal', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitChangePassword(this);" class="flex flex-col gap-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Kata Sandi Lama *</label>
+          <input name="old_password" type="password" required class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Kata Sandi Baru *</label>
+          <input name="new_password" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('passwordModal', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{{ end }}

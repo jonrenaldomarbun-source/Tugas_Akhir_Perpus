@@ -1,0 +1,68 @@
+{{ define "modals/survey_modals.html" }}
+  <!-- ========================================================================= -->
+  <!-- MODAL: INPUT ULASAN SURVEI KEPUASAN MANUAL                                -->
+  <!-- ========================================================================= -->
+  <div id="modalTambahSurvei" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Catat Ulasan &amp; Rating Kepuasan</h3>
+          <p class="text-[11px] text-gray-500">Input kuesioner pemustaka fisik ke sistem penilaian IKP 5 Emoji</p>
+        </div>
+        <button onclick="toggleModal('modalTambahSurvei', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitNewSurvey(this);" class="flex flex-col gap-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Nama Pengunjung *</label>
+          <input name="visitor_name" required placeholder="Contoh: Rina Melati" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Klasifikasi Pengunjung</label>
+          <select name="visitor_type" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+            <option value="internal">Internal BPK</option>
+            <option value="external">Eksternal</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Penilaian Kepuasan (Skala 5 Emoji) *</label>
+          <div class="grid grid-cols-5 gap-2 pt-1 text-center">
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="1" class="mb-1">
+              <span class="text-2xl">😡</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Sangat Buruk</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="2" class="mb-1">
+              <span class="text-2xl">😟</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Buruk</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="3" class="mb-1">
+              <span class="text-2xl">😐</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Cukup</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-gray-50 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="4" class="mb-1">
+              <span class="text-2xl">🙂</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">Baik</span>
+            </label>
+            <label class="cursor-pointer border border-gray-200 rounded-xl p-2.5 hover:bg-amber-50 border-amber-200 flex flex-col items-center">
+              <input type="radio" name="rating_emoji" value="5" checked class="mb-1">
+              <span class="text-2xl">🤩</span>
+              <span class="text-[10px] font-bold text-amber-800 mt-1">Sangat Baik</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Kritik, Saran &amp; Masukan Pemustaka</label>
+          <textarea name="feedback_text" rows="2" placeholder="Tuliskan ulasan atau apresiasi pengunjung..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modalTambahSurvei', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Ulasan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+{{ end }}

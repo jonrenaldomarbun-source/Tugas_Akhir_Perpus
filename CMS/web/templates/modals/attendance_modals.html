@@ -1,0 +1,62 @@
+{{ define "modals/attendance_modals.html" }}
+  <!-- ========================================================================= -->
+  <!-- MODAL: INPUT PRESENSI BUKU TAMU MANUAL                                    -->
+  <!-- ========================================================================= -->
+  <div id="modalTambahPresensi" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <h3 class="font-serif-title text-lg font-bold text-primary">Input Presensi Pengunjung Manual</h3>
+          <p class="text-[11px] text-gray-500">Pencatatan langsung buku tamu fisik resepsionis TU perpustakaan</p>
+        </div>
+        <button onclick="toggleModal('modalTambahPresensi', false)" class="text-gray-400 hover:text-gray-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); submitNewAttendance(this);" class="flex flex-col gap-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Nama Lengkap Pemustaka *</label>
+          <input name="visitor_name" required placeholder="Contoh: Ahmad Yani, S.Kom" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Klasifikasi Pengunjung *</label>
+            <select name="visitor_type" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="internal">Internal BPK</option>
+              <option value="external">Eksternal (Publik / Tamu)</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">NIP / NIDN / NIK</label>
+            <input name="nip_nik" placeholder="19900101 201501 1 001" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200 font-mono">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Asal Instansi / Universitas / Lembaga</label>
+          <input name="institution" placeholder="Contoh: Inspektorat Provinsi Lampung / Universitas Lampung" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold block mb-1">Metode Verifikasi</label>
+            <select name="verification_method" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="manual">Presensi Manual Resepsionis</option>
+              <option value="face_recognition">Face Recognition Gate</option>
+              <option value="qr_code">QR Code Kios Mandiri</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Lokasi Gerbang Masuk</label>
+            <select name="gate_location" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-gray-200">
+              <option value="Resepsionis TU">Resepsionis TU</option>
+              <option value="Turnstile Gate #01">Turnstile Gate #01</option>
+              <option value="Kios Mandiri Lobby">Kios Mandiri Lobby</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
+          <button type="button" onclick="toggleModal('modalTambahPresensi', false)" class="px-4 py-2 rounded-full bg-gray-100 font-semibold text-gray-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-primary-container text-white font-semibold hover:bg-primary transition-all">Simpan Presensi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+{{ end }}
