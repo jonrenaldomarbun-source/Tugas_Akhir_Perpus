@@ -1,7 +1,11 @@
 package router
 
 import (
+	"html/template"
+	"io/fs"
 	"net/http"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"CMS/config"
@@ -13,6 +17,23 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+func loadHTMLTemplates(root string) (*template.Template, error) {
+	var files []string
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(d.Name(), ".html") {
+			files = append(files, path)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return template.ParseFiles(files...)
+}
 
 func SetupRouter() *gin.Engine {
 	if config.AppConfig.AppEnv == "production" {
@@ -27,7 +48,11 @@ func SetupRouter() *gin.Engine {
 	// Serve Static Assets & HTML Templates
 	r.Static("/static", "./web/static")
 	r.Static("/assets", "./web/static")
-	r.LoadHTMLGlob("web/templates/*")
+	tmpl, err := loadHTMLTemplates("web/templates")
+	if err != nil {
+		panic("gagal memuat template HTML: " + err.Error())
+	}
+	r.SetHTMLTemplate(tmpl)
 
 	// 1. Web View CMS Route
 	r.GET("/", func(c *gin.Context) {
