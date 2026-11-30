@@ -48,6 +48,12 @@ type ForgotPasswordRequest struct {
 	Email string `json:"email" binding:"required"`
 }
 
+// ResendVerificationRequest adalah payload permintaan kirim ulang email verifikasi
+type ResendVerificationRequest struct {
+	Email    string `json:"email" binding:"required"`
+	UserType string `json:"user_type"` // Opsional: "internal" atau "external"
+}
+
 // ResetPasswordRequest adalah payload untuk mengatur ulang password dengan token
 type ResetPasswordRequest struct {
 	Token           string `json:"token" binding:"required"`

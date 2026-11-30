@@ -177,3 +177,71 @@ func TestLoginInternal(t *testing.T) {
 	})
 }
 
+func TestAuthService_ResendVerification(t *testing.T) {
+	svc, db := setupTestAuthService(t)
+	config.AppConfig.AppEnv = "development"
+	config.AppConfig.AppBaseURL = "http://localhost:8080"
+
+	hashed, _ := utils.HashPassword("Rahasia123")
+	db.Create(&model.User{
+		Name:            "Verified User",
+		Email:           "verified@gmail.com",
+		Password:        hashed,
+		Role:            model.UserTypeExternal,
+		UserType:        model.UserTypeExternal,
+		IsEmailVerified: true,
+		IsActive:        true,
+	})
+	db.Create(&model.User{
+		Name:            "Unverified User",
+		Email:           "unverified@gmail.com",
+		Password:        hashed,
+		Role:            model.UserTypeExternal,
+		UserType:        model.UserTypeExternal,
+		IsEmailVerified: false,
+		IsActive:        true,
+	})
+
+	t.Run("berhasil kirim ulang untuk akun belum terverifikasi", func(t *testing.T) {
+		devURL, svcErr := svc.ResendVerification(dto.ResendVerificationRequest{
+			Email:    "unverified@gmail.com",
+			UserType: model.UserTypeExternal,
+		})
+		if svcErr != nil {
+			t.Fatalf("expected no error, got %+v", svcErr)
+		}
+		if devURL == "" {
+			t.Errorf("expected devVerifyURL in dev mode, got empty string")
+		}
+	})
+
+	t.Run("gagal 400 jika email sudah terverifikasi", func(t *testing.T) {
+		_, svcErr := svc.ResendVerification(dto.ResendVerificationRequest{
+			Email:    "verified@gmail.com",
+			UserType: model.UserTypeExternal,
+		})
+		if svcErr == nil || svcErr.StatusCode != http.StatusBadRequest {
+			t.Errorf("expected 400 BadRequest for already verified email, got %+v", svcErr)
+		}
+	})
+
+	t.Run("tidak membocorkan status jika email tidak terdaftar", func(t *testing.T) {
+		_, svcErr := svc.ResendVerification(dto.ResendVerificationRequest{
+			Email:    "tidakada@gmail.com",
+			UserType: model.UserTypeExternal,
+		})
+		if svcErr != nil {
+			t.Errorf("expected nil error for unknown email, got %+v", svcErr)
+		}
+	})
+
+	t.Run("gagal 422 jika format email tidak valid", func(t *testing.T) {
+		_, svcErr := svc.ResendVerification(dto.ResendVerificationRequest{
+			Email: "bukan-email",
+		})
+		if svcErr == nil || svcErr.StatusCode != http.StatusUnprocessableEntity {
+			t.Errorf("expected 422 UnprocessableEntity for invalid email, got %+v", svcErr)
+		}
+	})
+}
+

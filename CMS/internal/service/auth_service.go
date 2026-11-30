@@ -258,6 +258,55 @@ func (s *AuthService) VerifyEmail(rawToken, expectedUserType string) *ServiceErr
 	return nil
 }
 
+// ResendVerification mengirim ulang tautan verifikasi email untuk akun yang belum terverifikasi
+func (s *AuthService) ResendVerification(req dto.ResendVerificationRequest) (string, *ServiceError) {
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+	if !utils.ValidateEmailFormat(email) {
+		return "", &ServiceError{
+			StatusCode: http.StatusUnprocessableEntity,
+			Message:    "Format email tidak valid",
+		}
+	}
+
+	user, err := s.repo.FindUserByEmail(email)
+	if err != nil {
+		return "", &ServiceError{StatusCode: http.StatusInternalServerError, Message: "Terjadi kesalahan pada server"}
+	}
+	if user == nil || !user.IsActive {
+		// Jangan membocorkan apakah email terdaftar atau tidak
+		return "", nil
+	}
+	if req.UserType != "" && user.UserType != req.UserType {
+		return "", nil
+	}
+	if user.IsEmailVerified {
+		return "", &ServiceError{
+			StatusCode: http.StatusBadRequest,
+			Message:    "Email sudah diverifikasi. Silakan langsung masuk.",
+		}
+	}
+
+	endpointPath := "/api/v1/external/verify-email"
+	if user.UserType == model.UserTypeInternal {
+		endpointPath = "/api/v1/internal/verify-email"
+	}
+
+	devVerifyURL, err := s.sendVerificationToken(user, endpointPath)
+	if err != nil {
+		log.Printf("[AuthService] ResendVerification sendVerificationToken error: %v", err)
+		var errDetails []string
+		if config.AppConfig.AppEnv == "development" {
+			errDetails = []string{err.Error()}
+		}
+		return "", &ServiceError{
+			StatusCode: http.StatusInternalServerError,
+			Message:    "Gagal mengirim ulang email verifikasi",
+			Errors:     errDetails,
+		}
+	}
+	return devVerifyURL, nil
+}
+
 // RefreshAccessToken memvalidasi refresh token dan melakukan rotasi token
 func (s *AuthService) RefreshAccessToken(rawRefreshToken string) (*dto.AuthTokenResponse, *ServiceError) {
 	claims, err := utils.ParseRefreshToken(rawRefreshToken)

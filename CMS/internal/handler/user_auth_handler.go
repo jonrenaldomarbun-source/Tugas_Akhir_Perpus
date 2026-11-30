@@ -306,6 +306,27 @@ func (h *UserAuthHandler) ForgotPassword(c *gin.Context) {
 	dto.Success(c, http.StatusOK, "Jika email terdaftar, instruksi reset password telah dikirimkan.", nil)
 }
 
+// ResendVerification menangani POST /api/v1/auth/resend-verification
+func (h *UserAuthHandler) ResendVerification(c *gin.Context) {
+	var req dto.ResendVerificationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		dto.Error(c, http.StatusBadRequest, "Email wajib diisi", err.Error())
+		return
+	}
+
+	devVerifyURL, svcErr := h.authService.ResendVerification(req)
+	if svcErr != nil {
+		dto.Error(c, svcErr.StatusCode, svcErr.Message, svcErr.Errors)
+		return
+	}
+
+	var respData any
+	if devVerifyURL != "" {
+		respData = gin.H{"dev_verify_url": devVerifyURL}
+	}
+	dto.Success(c, http.StatusOK, "Tautan verifikasi baru telah dikirim. Silakan cek kotak masuk atau folder spam email Anda.", respData)
+}
+
 // ResetPassword menangani POST /api/v1/auth/reset-password
 func (h *UserAuthHandler) ResetPassword(c *gin.Context) {
 	var req dto.ResetPasswordRequest

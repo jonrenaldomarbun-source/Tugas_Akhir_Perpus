@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/smtp"
+	"strings"
 
 	"CMS/config"
 )
@@ -54,13 +55,18 @@ func sendEmail(to, subject, body string) error {
 	}
 
 	addr := fmt.Sprintf("%s:%d", cfg.SMTPHost, cfg.SMTPPort)
-	auth := smtp.PlainAuth("", cfg.SMTPUser, cfg.SMTPPassword, cfg.SMTPHost)
+	smtpPass := strings.ReplaceAll(cfg.SMTPPassword, " ", "")
+	auth := smtp.PlainAuth("", cfg.SMTPUser, smtpPass, cfg.SMTPHost)
 
 	msg := []byte(fmt.Sprintf(
 		"From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"utf-8\"\r\n\r\n%s",
 		cfg.SMTPFrom, to, subject, body,
 	))
 
-	return smtp.SendMail(addr, auth, cfg.SMTPUser, []string{to}, msg)
+	if err := smtp.SendMail(addr, auth, cfg.SMTPUser, []string{to}, msg); err != nil {
+		log.Printf("[Mailer] Gagal mengirim email ke %s: %v", to, err)
+		return err
+	}
+	return nil
 }
 

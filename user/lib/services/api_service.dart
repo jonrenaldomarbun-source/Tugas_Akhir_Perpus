@@ -254,6 +254,17 @@ class ApiService {
     return _postAuth('/auth/forgot-password', {'email': email});
   }
 
+  /// Kirim Ulang Email Verifikasi
+  static Future<Map<String, dynamic>> resendVerification({
+    required String email,
+    String? userType,
+  }) {
+    return _postAuth('/auth/resend-verification', {
+      'email': email,
+      if (userType != null && userType.isNotEmpty) 'user_type': userType,
+    });
+  }
+
   /// Reset Kata Sandi dengan Token
   static Future<Map<String, dynamic>> resetPassword({
     required String token,

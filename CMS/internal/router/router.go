@@ -118,6 +118,7 @@ func SetupRouter() *gin.Engine {
 			userAuth.POST("/user-logout", userAuthHandler.Logout)
 			userAuth.POST("/forgot-password", userAuthHandler.ForgotPassword)
 			userAuth.POST("/reset-password", userAuthHandler.ResetPassword)
+			userAuth.POST("/resend-verification", userAuthHandler.ResendVerification)
 		}
 
 		// Endpoint terproteksi untuk profil pengguna aktif (JWT access token)

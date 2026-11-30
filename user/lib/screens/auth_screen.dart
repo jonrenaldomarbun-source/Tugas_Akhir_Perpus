@@ -26,6 +26,8 @@ class _AuthScreenState extends State<AuthScreen> {
   List<String> _errorDetails = [];
   String? _successMessage;
   String? _devVerifyUrl;
+  bool _needsEmailVerification = false;
+  bool _isResendingVerification = false;
 
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
@@ -55,6 +57,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _errorMessage = null;
       _errorDetails = [];
       _successMessage = null;
+      _needsEmailVerification = false;
     });
   }
 
@@ -64,6 +67,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _errorMessage = null;
       _errorDetails = [];
       _successMessage = null;
+      _needsEmailVerification = false;
     });
   }
 
@@ -75,6 +79,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _errorMessage = null;
       _errorDetails = [];
       _successMessage = null;
+      _needsEmailVerification = false;
     });
 
     Map<String, dynamic> res;
@@ -140,8 +145,57 @@ class _AuthScreenState extends State<AuthScreen> {
       } else if (rawErrs is String && rawErrs.isNotEmpty) {
         details.add(rawErrs);
       }
+      final msg = (res['message'] ?? 'Autentikasi gagal').toString();
       setState(() {
-        _errorMessage = (res['message'] ?? 'Autentikasi gagal').toString();
+        _errorMessage = msg;
+        _errorDetails = details;
+        _needsEmailVerification = !_isRegisterMode && msg.toLowerCase().contains('belum diverifikasi');
+      });
+    }
+  }
+
+  Future<void> _resendVerification() async {
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty) {
+      setState(() {
+        _errorMessage = 'Masukkan alamat email terlebih dahulu.';
+        _errorDetails = [];
+      });
+      return;
+    }
+
+    setState(() => _isResendingVerification = true);
+    final res = await ApiService.resendVerification(
+      email: email,
+      userType: _userType,
+    );
+    if (!mounted) return;
+    setState(() => _isResendingVerification = false);
+
+    if (res['success'] == true) {
+      final data = res['data'];
+      final devUrl = (data is Map<String, dynamic>) ? (data['dev_verify_url'] ?? '').toString() : '';
+      setState(() {
+        _errorMessage = null;
+        _errorDetails = [];
+        _needsEmailVerification = false;
+        _successMessage = (res['message'] ??
+                'Tautan verifikasi baru telah dikirim. Silakan cek kotak masuk atau folder spam email Anda.')
+            .toString();
+        _devVerifyUrl = devUrl.isNotEmpty ? devUrl : null;
+      });
+    } else {
+      final rawErrs = res['errors'];
+      final List<String> details = [];
+      if (rawErrs is List) {
+        for (final item in rawErrs) {
+          details.add(item.toString());
+        }
+      } else if (rawErrs is String && rawErrs.isNotEmpty) {
+        details.add(rawErrs);
+      }
+      setState(() {
+        _errorMessage = (res['message'] ?? 'Gagal mengirim ulang email verifikasi').toString();
         _errorDetails = details;
       });
     }
@@ -575,6 +629,48 @@ class _AuthScreenState extends State<AuthScreen> {
                                 message: _errorMessage!,
                                 details: _errorDetails,
                                 isSuccess: false,
+                                action: _needsEmailVerification
+                                    ? SizedBox(
+                                        width: double.infinity,
+                                        child: OutlinedButton.icon(
+                                          onPressed: (_isLoading || _isResendingVerification)
+                                              ? null
+                                              : _resendVerification,
+                                          icon: _isResendingVerification
+                                              ? const SizedBox(
+                                                  width: 14,
+                                                  height: 14,
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: Color(0xFF991B1B),
+                                                  ),
+                                                )
+                                              : const Icon(
+                                                  Icons.mark_email_unread_outlined,
+                                                  size: 16,
+                                                  color: Color(0xFF991B1B),
+                                                ),
+                                          label: Text(
+                                            _isResendingVerification
+                                                ? 'Mengirim ulang...'
+                                                : 'Kirim Ulang Email Verifikasi',
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF991B1B),
+                                            ),
+                                          ),
+                                          style: OutlinedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                            side: const BorderSide(color: Color(0xFFFCA5A5)),
+                                            backgroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : null,
                               ),
 
                             if (_isRegisterMode) ...[
@@ -795,11 +891,13 @@ class _AlertBox extends StatelessWidget {
   final String message;
   final List<String> details;
   final bool isSuccess;
+  final Widget? action;
 
   const _AlertBox({
     required this.message,
     this.details = const [],
     required this.isSuccess,
+    this.action,
   });
 
   @override
@@ -828,6 +926,10 @@ class _AlertBox extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text('• $d', style: TextStyle(color: textColor, fontSize: 12)),
             ),
+          if (action != null) ...[
+            const SizedBox(height: 10),
+            action!,
+          ],
         ],
       ),
     );
