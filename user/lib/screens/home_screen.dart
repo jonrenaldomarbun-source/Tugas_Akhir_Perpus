@@ -10,6 +10,7 @@ import '../widgets/video_player_dialog.dart';
 
 import 'auth_screen.dart';
 import 'booking_buku_screen.dart';
+import 'face_security_screen.dart';
 import 'jadwal_kunjungan_screen.dart';
 import 'katalog_koleksi_screen.dart';
 import 'survey_rating_screen.dart';
@@ -462,6 +463,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   btnText: 'Buka Form Booking',
                   onTap: () {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingBukuScreen()));
+                  },
+                ),
+
+              // Card 2b: Keamanan Wajah (Internal BPK Only)
+              if (isInternal)
+                _buildResponsiveServiceCard(
+                  title: 'Keamanan Wajah',
+                  desc: 'Daftarkan, perbarui, atau hapus login pengenalan wajah Anda.',
+                  icon: Icons.face_retouching_natural,
+                  btnText: 'Atur Login Wajah',
+                  onTap: () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const FaceSecurityScreen()));
                   },
                 ),
 

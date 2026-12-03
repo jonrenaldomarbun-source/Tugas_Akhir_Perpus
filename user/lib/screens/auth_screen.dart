@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import 'face_capture_dialog.dart';
 import 'home_screen.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -150,6 +151,67 @@ class _AuthScreenState extends State<AuthScreen> {
         _errorMessage = msg;
         _errorDetails = details;
         _needsEmailVerification = !_isRegisterMode && msg.toLowerCase().contains('belum diverifikasi');
+      });
+    }
+  }
+
+  Future<void> _loginWithFace() async {
+    final email = _emailCtrl.text.trim();
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _errorDetails = [];
+      _successMessage = null;
+    });
+
+    final chRes = await ApiService.getFaceChallenge();
+    if (!mounted) return;
+    if (chRes['success'] != true || chRes['data'] is! Map<String, dynamic>) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = (chRes['message'] ?? 'Gagal memulai sesi verifikasi wajah. Gunakan password.').toString();
+      });
+      return;
+    }
+
+    final chData = chRes['data'] as Map<String, dynamic>;
+    final challengeToken = (chData['challenge_token'] ?? '').toString();
+    final instruction = (chData['instruction'] ?? 'Hadapkan wajah ke kamera.').toString();
+
+    setState(() => _isLoading = false);
+
+    final List<String>? frames = await showDialog<List<String>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => FaceCaptureDialog(
+        title: 'Login dengan Wajah',
+        instruction: instruction,
+        sampleCount: 3,
+      ),
+    );
+
+    if (frames == null || frames.isEmpty || !mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final loginRes = await ApiService.loginInternalWithFace(
+      email: email,
+      images: frames,
+      challengeToken: challengeToken,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (loginRes['success'] == true) {
+      _goToHome();
+    } else {
+      setState(() {
+        _errorMessage = (loginRes['message'] ?? 'Login wajah gagal. Silakan gunakan password.').toString();
       });
     }
   }
@@ -793,6 +855,22 @@ class _AuthScreenState extends State<AuthScreen> {
                                     )
                                   : Text(_isRegisterMode ? 'Daftar Sekarang' : 'Masuk'),
                             ),
+
+                            // Opsi Login Wajah khusus Internal saat mode Login
+                            if (isInternal && !_isRegisterMode) ...[
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: _isLoading ? null : _loginWithFace,
+                                icon: const Icon(Icons.face_retouching_natural, color: AppTheme.maroon),
+                                label: const Text('Login dengan Wajah'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppTheme.maroon,
+                                  side: const BorderSide(color: AppTheme.maroon),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ],
 
                             // OAuth hanya untuk Eksternal saat mode Login
                             if (!isInternal && !_isRegisterMode) ...[

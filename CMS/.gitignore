@@ -17,3 +17,8 @@ bin/
 Thumbs.db
 .DS_Store
 
+# Python face_service
+face_service/.venv/
+face_service/**/__pycache__/
+face_service/.pytest_cache/
+

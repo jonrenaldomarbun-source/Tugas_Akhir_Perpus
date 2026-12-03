@@ -1,32 +1,56 @@
 # Portal LION Perpustakaan BPK RI Perwakilan Provinsi Lampung
 
-Sistem Perpustakaan Digital **LION (Library On haNd)** terdiri dari backend Go (Gin + GORM + PostgreSQL/SQLite) di folder `cms/` dan aplikasi mobile/kiosk Flutter di folder `user/`.
+Sistem Perpustakaan Digital **LION (Library On haNd)** terdiri dari backend Go (`cms/`), layanan pengenalan wajah Python (`cms/face_service/`), dan aplikasi multi-platform Flutter (`user/`).
 
 ---
 
-## Cara Menjalankan Proyek
+## Prasyarat Software
+Pastikan software berikut sudah terpasang di perangkat:
+- **Go** (1.22+)
+- **Python** (3.11+)
+- **Flutter SDK**
+- **PostgreSQL** *(opsional untuk lokal — jika `DB_DRIVER=auto`, otomatis memakai SQLite `lion_perpus.db`)*
+
+---
+
+## Cara Instalasi & Menjalankan Proyek
 
 ### 1. Backend CMS & API (`cms/`)
+*(Tidak perlu instalasi library tambahan, cukup Go)*
 1. Salin file konfigurasi contoh dan sesuaikan nilainya:
    ```bash
    cd cms
    cp ".env example" .env
    ```
-2. Pastikan PostgreSQL (`lion_perpus_db`) berjalan sesuai konfigurasi di `.env` (atau biarkan `DB_DRIVER=auto` untuk fallback SQLite lokal `lion_perpus.db`).
-3. Jalankan server:
+2. Jalankan server *(otomatis ikut menyalakan `face_service` jika `.venv` sudah terpasang)*:
    ```bash
    go run ./cmd/server
    ```
-4. Jalankan unit test:
+3. Jalankan unit test *(opsional)*:
    ```bash
    go test ./...
    ```
 
-### 2. Aplikasi User Flutter (`user/`)
+### 2. Service Pengenalan Wajah (`cms/face_service/`)
+1. Cukup install dependensi Python **sekali saja**:
+   ```bash
+   cd cms/face_service
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+2. Jika ingin menyalakan manual terpisah *(opsional, karena sudah auto-start dari `cms`)*:
+   ```bash
+   uvicorn app:app --host 0.0.0.0 --port 8001
+   ```
+
+### 3. Aplikasi User Flutter (`user/`)
 ```bash
 cd user
+flutter pub get
 flutter run
 ```
+> **Catatan:** Untuk mode Web di server production, wajib menggunakan **HTTPS** agar browser mengizinkan akses kamera.
 
 ---
 

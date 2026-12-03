@@ -477,6 +477,11 @@ func (s *AuthService) sendVerificationToken(user *model.User, endpointPath strin
 	return "", nil
 }
 
+// IssueTokenPair menerbitkan access token dan refresh token JWT untuk user terautentikasi
+func (s *AuthService) IssueTokenPair(user *model.User) (*dto.AuthTokenResponse, *ServiceError) {
+	return s.issueTokenPair(user)
+}
+
 func (s *AuthService) issueTokenPair(user *model.User) (*dto.AuthTokenResponse, *ServiceError) {
 	accessToken, err := utils.GenerateAccessToken(user)
 	if err != nil {

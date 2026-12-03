@@ -17,6 +17,8 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.RefreshToken{},
 		&model.EmailVerificationToken{},
 		&model.PasswordResetToken{},
+		&model.UserFaceBiometric{},
+		&model.BiometricAuthLog{},
 		&model.Category{},
 		&model.Book{},
 		&model.DigitalCollection{},

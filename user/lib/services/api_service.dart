@@ -201,6 +201,131 @@ class ApiService {
     return _saveTokensIfPresent(res);
   }
 
+  /// Ambil tantangan liveness acak untuk login wajah internal
+  static Future<Map<String, dynamic>> getFaceChallenge() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/internal/face/challenge'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
+        return body;
+      }
+      return {'success': false, 'message': body['message'] ?? 'Gagal memuat tantangan liveness'};
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
+  /// Login Internal menggunakan pengenalan wajah (1:1 dengan email)
+  static Future<Map<String, dynamic>> loginInternalWithFace({
+    required String email,
+    required List<String> images,
+    required String challengeToken,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/internal/face/login'),
+            headers: _headers,
+            body: jsonEncode({
+              'email': email,
+              'images': images,
+              'challenge_token': challengeToken,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
+        return _saveTokensIfPresent(body);
+      }
+      return {
+        'success': false,
+        'message': body['message'] ?? 'Verifikasi wajah gagal (HTTP ${response.statusCode})',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server ($baseUrl): $e'};
+    }
+  }
+
+  /// Cek status pendaftaran wajah milik user internal yang sedang login
+  static Future<Map<String, dynamic>> getFaceStatus() async {
+    try {
+      final token = await SessionService.getAccessToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'message': 'Sesi login tidak ditemukan'};
+      }
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/me/face/status'),
+            headers: {..._headers, 'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 8));
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
+        return body;
+      }
+      return {'success': false, 'message': body['message'] ?? 'Gagal memuat status biometrik'};
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
+  /// Daftarkan atau perbarui template wajah (wajib persetujuan UU PDP)
+  static Future<Map<String, dynamic>> enrollFace({
+    required List<String> images,
+    required bool consentAccepted,
+  }) async {
+    try {
+      final token = await SessionService.getAccessToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'message': 'Sesi login tidak ditemukan'};
+      }
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/me/face/enroll'),
+            headers: {..._headers, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({
+              'images': images,
+              'consent_accepted': consentAccepted,
+              'consent_version': '1.0',
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
+        return body;
+      }
+      return {'success': false, 'message': body['message'] ?? 'Pendaftaran wajah gagal'};
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
+  /// Hapus permanen data biometrik wajah milik user (UU PDP)
+  static Future<Map<String, dynamic>> deleteFace() async {
+    try {
+      final token = await SessionService.getAccessToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'message': 'Sesi login tidak ditemukan'};
+      }
+      final response = await http
+          .delete(
+            Uri.parse('$baseUrl/me/face'),
+            headers: {..._headers, 'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 10));
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
+        return body;
+      }
+      return {'success': false, 'message': body['message'] ?? 'Gagal menghapus data wajah'};
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
   /// Registrasi Eksternal (Publik)
   static Future<Map<String, dynamic>> registerExternal({
     required String fullName,

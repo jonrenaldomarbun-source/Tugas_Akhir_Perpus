@@ -105,6 +105,11 @@ func SetupRouter() *gin.Engine {
 		oauthSvc := service.NewOAuthService(authRepo, authSvc)
 		userAuthHandler := handler.NewUserAuthHandler(authSvc, oauthSvc)
 
+		faceRepo := repository.NewFaceRepository(config.DB)
+		faceClient := service.NewHTTPFaceSidecarClient()
+		faceSvc := service.NewFaceAuthService(authRepo, faceRepo, authSvc, faceClient)
+		faceAuthHandler := handler.NewFaceAuthHandler(faceSvc)
+
 		// Endpoint publik registrasi & login internal BPK (rate-limited)
 		internal := api.Group("/internal")
 		internal.Use(rateLimiter.Limit())
@@ -112,6 +117,8 @@ func SetupRouter() *gin.Engine {
 			internal.POST("/register", userAuthHandler.RegisterInternal)
 			internal.POST("/login", userAuthHandler.LoginInternal)
 			internal.GET("/verify-email", userAuthHandler.VerifyInternalEmail)
+			internal.GET("/face/challenge", faceAuthHandler.GetChallenge)
+			internal.POST("/face/login", faceAuthHandler.LoginInternalWithFace)
 		}
 
 		// Endpoint publik registrasi & login eksternal / umum (rate-limited + OAuth)
@@ -151,6 +158,15 @@ func SetupRouter() *gin.Engine {
 		userProtected.Use(middleware.UserAuthMiddleware())
 		{
 			userProtected.GET("/me", userAuthHandler.Me)
+
+			// Manajemen biometrik wajah khusus pengguna internal (perlu sesi login valid)
+			faceProtected := userProtected.Group("/me/face")
+			faceProtected.Use(middleware.RequireUserType(model.UserTypeInternal))
+			{
+				faceProtected.GET("/status", faceAuthHandler.GetStatus)
+				faceProtected.POST("/enroll", faceAuthHandler.EnrollFace)
+				faceProtected.DELETE("", faceAuthHandler.DeleteFace)
+			}
 		}
 
 		// Inisialisasi Handlers Modul Operasional CMS & Public

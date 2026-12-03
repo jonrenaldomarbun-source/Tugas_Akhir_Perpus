@@ -59,6 +59,16 @@ type Config struct {
 	CORSAllowedOrigins []string
 	RateLimitMax       int
 	RateLimitWindow    time.Duration
+
+	// Konfigurasi Pengenalan Wajah (Biometrik)
+	BiometricEncryptionKey string
+	FaceServiceURL         string
+	FaceServiceAPIKey      string
+	FaceAutoStart          bool
+	FaceMatchThreshold     float64
+	FaceMaxFailedAttempts  int
+	FaceLockoutDuration    time.Duration
+	FaceChallengeTTL       time.Duration
 }
 
 var AppConfig Config
@@ -122,6 +132,15 @@ func LoadConfig() Config {
 		CORSAllowedOrigins: origins,
 		RateLimitMax:       getEnvInt("RATE_LIMIT_MAX_REQUESTS", 10),
 		RateLimitWindow:    time.Duration(getEnvInt("RATE_LIMIT_WINDOW_SECONDS", 60)) * time.Second,
+
+		BiometricEncryptionKey: getEnv("BIOMETRIC_ENCRYPTION_KEY", jwtSecret+"-BIOMETRIC-AES256"),
+		FaceServiceURL:         strings.TrimRight(getEnv("FACE_SERVICE_URL", "http://localhost:8001"), "/"),
+		FaceServiceAPIKey:      getEnv("FACE_SERVICE_API_KEY", "LION-FACE-INTERNAL-KEY-2026"),
+		FaceAutoStart:          strings.ToLower(getEnv("FACE_AUTO_START", "true")) != "false",
+		FaceMatchThreshold:     getEnvFloat("FACE_MATCH_THRESHOLD", 0.45),
+		FaceMaxFailedAttempts:  getEnvInt("FACE_MAX_FAILED_ATTEMPTS", 5),
+		FaceLockoutDuration:    time.Duration(getEnvInt("FACE_LOCKOUT_MINUTES", 15)) * time.Minute,
+		FaceChallengeTTL:       time.Duration(getEnvInt("FACE_CHALLENGE_TTL_SECONDS", 120)) * time.Second,
 	}
 
 	AppConfig = cfg
@@ -190,6 +209,18 @@ func getEnvInt(key string, defaultVal int) int {
 		return defaultVal
 	}
 	val, err := strconv.Atoi(valStr)
+	if err != nil {
+		return defaultVal
+	}
+	return val
+}
+
+func getEnvFloat(key string, defaultVal float64) float64 {
+	valStr := strings.TrimSpace(os.Getenv(key))
+	if valStr == "" {
+		return defaultVal
+	}
+	val, err := strconv.ParseFloat(valStr, 64)
 	if err != nil {
 		return defaultVal
 	}

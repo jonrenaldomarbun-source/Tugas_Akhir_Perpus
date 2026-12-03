@@ -39,6 +39,19 @@ func SendPasswordResetEmail(toEmail, fullName, resetURL string) error {
 	return sendEmail(toEmail, subject, body)
 }
 
+// SendBiometricAlertEmail mengirim notifikasi peringatan jika terjadi percobaan login wajah gagal berulang
+func SendBiometricAlertEmail(toEmail, fullName, reason string) error {
+	subject := "Peringatan Keamanan Biometrik - LION Perpustakaan BPK"
+	body := fmt.Sprintf(
+		"Halo %s,\r\n\r\n"+
+			"Sistem mendeteksi percobaan login wajah gagal berulang pada akun Anda (%s).\r\n"+
+			"Untuk keamanan, fitur login wajah dikunci sementara dan Anda tetap dapat login menggunakan email + password.\r\n\r\n"+
+			"Jika bukan Anda yang melakukannya, segera ganti password akun Anda.\r\n",
+		fullName, reason,
+	)
+	return sendEmail(toEmail, subject, body)
+}
+
 // IsMailerDevMode bernilai true jika kredensial SMTP asli belum dikonfigurasi
 func IsMailerDevMode() bool {
 	cfg := config.AppConfig
