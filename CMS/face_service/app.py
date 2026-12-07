@@ -18,6 +18,7 @@ logger = logging.getLogger("lion-face-service")
 
 API_KEY = os.getenv("FACE_SERVICE_API_KEY", "LION-FACE-INTERNAL-KEY-2026")
 MODEL_NAME = os.getenv("FACE_MODEL_NAME", "buffalo_s")
+DET_SIZE = int(os.getenv("FACE_DET_SIZE", "320"))
 MIN_FACE_SIZE = int(os.getenv("FACE_MIN_SIZE_PX", "70"))
 MIN_BLUR_VAR = float(os.getenv("FACE_MIN_BLUR_VAR", "35.0"))
 
@@ -31,7 +32,7 @@ def get_face_analyzer():
         from insightface.app import FaceAnalysis
 
         analyzer = FaceAnalysis(name=MODEL_NAME, providers=["CPUExecutionProvider"])
-        analyzer.prepare(ctx_id=0, det_size=(640, 640))
+        analyzer.prepare(ctx_id=0, det_size=(DET_SIZE, DET_SIZE))
         _face_analyzer = analyzer
         logger.info("InsightFace model '%s' loaded.", MODEL_NAME)
     return _face_analyzer
@@ -86,6 +87,13 @@ def decode_base64_image(b64_str: str) -> np.ndarray:
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None or img.size == 0:
         raise ValueError("Gambar tidak dapat didekode")
+
+    # Perkecil resolusi jika terlalu besar agar pemrosesan CPU cepat
+    h, w = img.shape[:2]
+    max_dim = max(h, w)
+    if max_dim > 640:
+        scale = 640.0 / max_dim
+        img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
     return img
 
 

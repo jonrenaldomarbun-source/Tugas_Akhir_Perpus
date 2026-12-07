@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -234,7 +235,7 @@ class ApiService {
               'challenge_token': challengeToken,
             }),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 65));
 
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
@@ -243,6 +244,11 @@ class ApiService {
       return {
         'success': false,
         'message': body['message'] ?? 'Verifikasi wajah gagal (HTTP ${response.statusCode})',
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Verifikasi wajah melebihi batas waktu. Pastikan server backend dan layanan pengenalan wajah aktif, lalu coba lagi.',
       };
     } catch (e) {
       return {'success': false, 'message': 'Gagal terhubung ke server ($baseUrl): $e'};
@@ -292,12 +298,17 @@ class ApiService {
               'consent_version': '1.0',
             }),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 65));
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
         return body;
       }
       return {'success': false, 'message': body['message'] ?? 'Pendaftaran wajah gagal'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Pendaftaran wajah melebihi batas waktu. Pastikan server backend dan layanan pengenalan wajah aktif, lalu coba lagi.',
+      };
     } catch (e) {
       return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
     }
