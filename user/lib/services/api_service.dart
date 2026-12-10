@@ -239,7 +239,7 @@ class ApiService {
 
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode >= 200 && response.statusCode < 300 && body['success'] == true) {
-        return _saveTokensIfPresent(body);
+        return await _saveTokensIfPresent(body);
       }
       return {
         'success': false,

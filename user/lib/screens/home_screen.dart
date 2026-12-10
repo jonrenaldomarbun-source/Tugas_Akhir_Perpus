@@ -89,18 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(
                 children: [
                   // BPK Official Emblem/Logo
-                  Container(
+                  SizedBox(
                     width: isMobile ? 38 : 44,
                     height: isMobile ? 38 : 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.gold.withValues(alpha: 0.5), width: 1.5),
-                      boxShadow: const [
-                        BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 1)),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(3.5),
                     child: Image.asset(
                       'assets/images/bpk.png',
                       fit: BoxFit.contain,
