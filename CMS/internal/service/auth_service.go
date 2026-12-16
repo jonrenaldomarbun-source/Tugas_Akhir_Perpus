@@ -197,6 +197,7 @@ func (s *AuthService) LoginInternal(req dto.InternalLoginRequest) (*dto.AuthToke
 		return nil, &ServiceError{StatusCode: http.StatusForbidden, Message: "Email belum diverifikasi. Silakan cek kotak masuk email Anda."}
 	}
 
+	s.RecordLoginAttendance(user, "manual")
 	return s.issueTokenPair(user)
 }
 
@@ -225,7 +226,45 @@ func (s *AuthService) LoginExternal(req dto.ExternalLoginRequest) (*dto.AuthToke
 		return nil, &ServiceError{StatusCode: http.StatusForbidden, Message: "Email belum diverifikasi. Silakan cek kotak masuk email Anda."}
 	}
 
+	s.RecordLoginAttendance(user, "manual")
 	return s.issueTokenPair(user)
+}
+
+// RecordLoginAttendance mencatat kehadiran pemustaka secara otomatis ke tabel attendances saat login berhasil
+func (s *AuthService) RecordLoginAttendance(user *model.User, verificationMethod string) {
+	if config.DB == nil || user == nil {
+		return
+	}
+
+	visitorType := "external"
+	institution := strings.TrimSpace(user.Institution)
+	if user.UserType == model.UserTypeInternal {
+		visitorType = "internal"
+		institution = strings.TrimSpace(user.UnitKerja)
+		if institution == "" {
+			institution = "BPK RI Perwakilan Lampung"
+		}
+	} else if institution == "" {
+		institution = "Umum"
+	}
+
+	gateLocation := "Portal LION - Login Email"
+	if verificationMethod == "face_recognition" {
+		gateLocation = "Portal LION - Login Wajah"
+	}
+
+	uid := user.ID
+	att := model.Attendance{
+		UserID:             &uid,
+		VisitorName:        user.Name,
+		VisitorType:        visitorType,
+		NipNik:             user.NipKtp,
+		Institution:        institution,
+		VerificationMethod: verificationMethod,
+		GateLocation:       gateLocation,
+		CheckinTime:        time.Now(),
+	}
+	_ = config.DB.Create(&att).Error
 }
 
 // VerifyEmail memvalidasi token verifikasi email dan mengaktifkan status verifikasi user

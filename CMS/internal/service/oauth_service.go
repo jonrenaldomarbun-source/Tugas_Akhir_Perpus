@@ -483,5 +483,6 @@ func (s *OAuthService) loginOrRegisterOAuthUser(info *OAuthUserInfo) (*dto.AuthT
 		}
 	}
 
+	s.authService.RecordLoginAttendance(user, "manual")
 	return s.authService.issueTokenPair(user)
 }

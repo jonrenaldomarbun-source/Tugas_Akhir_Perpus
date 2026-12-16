@@ -290,6 +290,7 @@ func (s *FaceAuthService) LoginInternalWithFace(req dto.FaceLoginRequest, ip, us
 
 	_ = s.faceRepo.ResetFailedAttemptsAndMarkVerified(user.ID)
 	s.logAction(&user.ID, user.Email, "login", "success", similarity, true, "", ip, userAgent)
+	s.authService.RecordLoginAttendance(user, "face_recognition")
 	return s.authService.IssueTokenPair(user)
 }
 
@@ -365,6 +366,7 @@ func (s *FaceAuthService) loginInternalFace1ToN(req dto.FaceLoginRequest, ip, us
 
 	_ = s.faceRepo.ResetFailedAttemptsAndMarkVerified(bestBio.UserID)
 	s.logAction(&bestBio.UserID, bestBio.User.Email, "login", "success", bestScore, true, "", ip, userAgent)
+	s.authService.RecordLoginAttendance(&bestBio.User, "face_recognition")
 	return s.authService.IssueTokenPair(&bestBio.User)
 }
 
