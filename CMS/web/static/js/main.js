@@ -57,6 +57,7 @@ import {
   openAddBookModal,
   submitNewBook,
   deleteBookRow,
+  confirmDeleteBook,
 } from './pages/book.js';
 import {
   fetchDigitalCollections,
@@ -129,6 +130,7 @@ Object.assign(window, {
   openAddBookModal,
   submitNewBook,
   deleteBookRow,
+  confirmDeleteBook,
   fetchDigitalCollections,
   openAddDigitalModal,
   submitNewDigitalDoc,

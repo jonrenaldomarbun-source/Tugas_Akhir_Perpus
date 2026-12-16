@@ -273,14 +273,37 @@ export async function submitNewBook() {
   }
 }
 
-export async function deleteBookRow(bookId) {
+let pendingDeleteBookId = null;
+
+export function deleteBookRow(bookId) {
   const book = state.cachedBooks.find((b) => b.id === bookId);
-  const title = book ? book.title : 'buku ini';
-  if (!confirm(`Apakah Anda yakin ingin menghapus "${title}" dari katalog perpustakaan?`)) return;
+  pendingDeleteBookId = bookId;
+
+  const titleEl = document.getElementById('deleteBookTitle');
+  const metaEl = document.getElementById('deleteBookMeta');
+  if (titleEl) titleEl.textContent = book ? book.title : `Buku #${bookId}`;
+  if (metaEl) {
+    const author = book?.author || '-';
+    const ddc = book?.ddc_code || '-';
+    const stock = book?.stock_available ?? 0;
+    metaEl.textContent = `Pengarang: ${author} • Call Number: ${ddc} • Stok Tersedia: ${stock}`;
+  }
+
+  toggleModal('modalHapusBuku', true);
+}
+
+export async function confirmDeleteBook() {
+  if (!pendingDeleteBookId) return;
+  const bookId = pendingDeleteBookId;
+
+  const btn = document.getElementById('confirmDeleteBookBtn');
+  if (btn) btn.disabled = true;
 
   try {
     const { ok, data: json } = await apiRequest(`/api/v1/books/${bookId}`, { method: 'DELETE' });
     if (ok && json?.status === 'success') {
+      toggleModal('modalHapusBuku', false);
+      pendingDeleteBookId = null;
       showToast('Buku berhasil dihapus dari database katalog.');
       fetchBooks(state.currentBookCategory);
       fetchDashboardMetrics();
@@ -289,6 +312,8 @@ export async function deleteBookRow(bookId) {
     }
   } catch {
     showToast('Terjadi kesalahan jaringan.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
