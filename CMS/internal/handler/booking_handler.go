@@ -83,6 +83,50 @@ func (h *BookingHandler) List(c *gin.Context) {
 	})
 }
 
+// MyBookings mengambil daftar booking milik pemustaka yang sedang login
+func (h *BookingHandler) MyBookings(c *gin.Context) {
+	db := config.DB
+	userIDVal, _ := c.Get("user_id")
+	userEmailVal, _ := c.Get("user_email")
+
+	userID, _ := userIDVal.(uint)
+	userEmail, _ := userEmailVal.(string)
+
+	query := db.Model(&model.Booking{}).Preload("Book")
+	if userID > 0 && userEmail != "" {
+		query = query.Where("user_id = ? OR LOWER(borrower_email) = LOWER(?)", userID, userEmail)
+	} else if userID > 0 {
+		query = query.Where("user_id = ?", userID)
+	} else if userEmail != "" {
+		query = query.Where("LOWER(borrower_email) = LOWER(?)", userEmail)
+	} else {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"status":  "error",
+			"message": "Identitas pengguna tidak ditemukan",
+		})
+		return
+	}
+
+	status := c.Query("status")
+	if status != "" && status != "all" {
+		query = query.Where("LOWER(status) = LOWER(?)", status)
+	}
+
+	var bookings []model.Booking
+	if err := query.Order("created_at DESC").Find(&bookings).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal mengambil daftar booking Anda: " + err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data":   bookings,
+	})
+}
+
 // Create mencatat peminjaman baru dengan validasi stok atomik & aturan 21 hari
 func (h *BookingHandler) Create(c *gin.Context) {
 	var req CreateBookingRequest

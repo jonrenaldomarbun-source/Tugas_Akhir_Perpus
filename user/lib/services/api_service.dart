@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/auth_user_model.dart';
 import '../models/book_model.dart';
+import '../models/booking_model.dart';
 import '../models/collection_model.dart';
 import 'session_service.dart';
 
@@ -556,6 +557,33 @@ class ApiService {
     } catch (e) {
       return {'status': 'error', 'message': 'Gagal terhubung ke database backend: $e'};
     }
+  }
+
+  /// Fetch user's own booking list from backend
+  static Future<List<BookingModel>> getMyBookings() async {
+    try {
+      final token = await SessionService.getAccessToken();
+      final headers = Map<String, String>.from(_headers);
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
+      final response = await http
+          .get(Uri.parse('$baseUrl/bookings/my'), headers: headers)
+          .timeout(const Duration(seconds: 6));
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final List data = body['data'] ?? [];
+        return data
+            .whereType<Map<String, dynamic>>()
+            .map((item) => BookingModel.fromJson(item))
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('Error getMyBookings: $e');
+    }
+    return [];
   }
 
   /// Submit book loan booking

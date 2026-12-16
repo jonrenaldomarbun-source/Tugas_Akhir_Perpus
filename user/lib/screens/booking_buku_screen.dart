@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive_layout.dart';
+import 'booking_saya_screen.dart';
 
 class BookingBukuScreen extends StatefulWidget {
   final BookModel? initialBook;
@@ -235,6 +236,21 @@ class _BookingBukuScreenState extends State<BookingBukuScreen> {
       backgroundColor: AppTheme.bodyStart,
       appBar: AppBar(
         title: const Text('Booking Buku Perpustakaan'),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BookingSayaScreen()),
+              );
+            },
+            icon: const Icon(Icons.bookmarks_outlined, size: 18, color: Colors.white),
+            label: const Text(
+              'Booking Saya',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
