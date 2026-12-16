@@ -63,9 +63,12 @@ import {
   fetchDigitalCollections,
   openAddDigitalModal,
   submitNewDigitalDoc,
+  openEditDigitalModal,
+  submitEditDigitalDoc,
   deleteDigitalDoc,
   readSecurePDF,
-} from './pages/digital.js';
+  closePdfViewerModal,
+} from './pages/digital.js?v=20261216';
 import {
   fetchSurveys,
   deleteSingleRating,
@@ -134,8 +137,11 @@ Object.assign(window, {
   fetchDigitalCollections,
   openAddDigitalModal,
   submitNewDigitalDoc,
+  openEditDigitalModal,
+  submitEditDigitalDoc,
   deleteDigitalDoc,
   readSecurePDF,
+  closePdfViewerModal,
   fetchSurveys,
   deleteSingleRating,
   deleteAllRatings,

@@ -4,11 +4,13 @@
 export const state = {
   currentUser: null,
   currentEditingBookId: null,
+  currentEditingDigitalId: null,
   currentBookingStatus: 'all',
   currentBookCategory: 'all',
   cachedBookings: [],
   cachedVisits: [],
   cachedBooks: [],
+  cachedDigitals: [],
   selectedBookingForReminder: null,
 };
 

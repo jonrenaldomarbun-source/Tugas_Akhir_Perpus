@@ -290,6 +290,7 @@ func SetupRouter() *gin.Engine {
 			collections := protected.Group("/collections")
 			{
 				collections.POST("", digitalHandler.Create)
+				collections.PUT("/:id", digitalHandler.Update)
 				collections.DELETE("/:id", digitalHandler.Delete)
 				collections.GET("/:id/view", digitalHandler.View)
 			}
