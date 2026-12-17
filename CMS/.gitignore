@@ -22,3 +22,6 @@ face_service/.venv/
 face_service/**/__pycache__/
 face_service/.pytest_cache/
 
+
+.vercel
+.env*

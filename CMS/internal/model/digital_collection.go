@@ -15,8 +15,8 @@ type DigitalCollection struct {
 	RegNumber      string         `gorm:"size:128" json:"reg_number"` // e.g. Reg: LHP-2025/LKPD-LPG/04
 	Author         string         `gorm:"size:255" json:"author"`
 	Synopsis       string         `gorm:"type:text" json:"synopsis"`
-	FilePath       string         `gorm:"size:255" json:"file_path"`
-	CoverThumbnail string         `gorm:"size:255" json:"cover_thumbnail"`
+	FilePath       string         `gorm:"type:text" json:"file_path"`
+	CoverThumbnail string         `gorm:"type:text" json:"cover_thumbnail"`
 	FileSize       string         `gorm:"size:32" json:"file_size"` // e.g. 24.6 MB
 	PageCount      int            `gorm:"default:0" json:"page_count"`
 	DownloadCount  int            `gorm:"default:0" json:"download_count"`

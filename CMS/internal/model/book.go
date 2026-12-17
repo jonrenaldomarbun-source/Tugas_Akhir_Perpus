@@ -25,7 +25,7 @@ type Book struct {
 	StockTotal     int            `gorm:"default:1" json:"stock_total"`
 	StockAvailable int            `gorm:"default:1" json:"stock_available"`
 	ShelfLocation  string         `gorm:"size:128" json:"shelf_location"`
-	CoverURL       string         `gorm:"size:255" json:"cover_url"`
+	CoverURL       string         `gorm:"type:text" json:"cover_url"`
 	CreatedAt      time.Time      `json:"created_at"`
 	UpdatedAt      time.Time      `json:"updated_at"`
 	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`

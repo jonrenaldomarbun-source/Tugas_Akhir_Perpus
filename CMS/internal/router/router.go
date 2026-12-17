@@ -4,7 +4,6 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -14,13 +13,14 @@ import (
 	"CMS/internal/model"
 	"CMS/internal/repository"
 	"CMS/internal/service"
+	"CMS/web"
 
 	"github.com/gin-gonic/gin"
 )
 
-func loadHTMLTemplates(root string) (*template.Template, error) {
+func loadHTMLTemplates(fsys fs.FS, root string) (*template.Template, error) {
 	var files []string
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(fsys, root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -32,7 +32,7 @@ func loadHTMLTemplates(root string) (*template.Template, error) {
 	if err != nil {
 		return nil, err
 	}
-	return template.ParseFiles(files...)
+	return template.ParseFS(fsys, files...)
 }
 
 func SetupRouter() *gin.Engine {
@@ -45,10 +45,15 @@ func SetupRouter() *gin.Engine {
 	// Pasang Middleware CORS yang dikonfigurasi via .env (menggantikan corsMiddleware() inline)
 	r.Use(middleware.CORSMiddleware())
 
-	// Serve Static Assets & HTML Templates
-	r.Static("/static", "./web/static")
-	r.Static("/assets", "./web/static")
-	tmpl, err := loadHTMLTemplates("web/templates")
+	// Serve Static Assets & HTML Templates dari embedded FS (kompatibel lokal & Vercel Serverless)
+	staticSubFS, err := fs.Sub(web.StaticFS, "static")
+	if err != nil {
+		panic("gagal memuat aset statis: " + err.Error())
+	}
+	r.StaticFS("/static", http.FS(staticSubFS))
+	r.StaticFS("/assets", http.FS(staticSubFS))
+
+	tmpl, err := loadHTMLTemplates(web.TemplatesFS, "templates")
 	if err != nil {
 		panic("gagal memuat template HTML: " + err.Error())
 	}

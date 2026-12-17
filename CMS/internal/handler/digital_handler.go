@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"encoding/base64"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -24,7 +26,7 @@ func NewDigitalHandler() *DigitalHandler {
 // List mengambil daftar koleksi naskah digital / PDF
 func (h *DigitalHandler) List(c *gin.Context) {
 	var collections []model.DigitalCollection
-	err := config.DB.Preload("Category").Order("id ASC").Find(&collections).Error
+	err := config.DB.Preload("Category").Order("id DESC").Find(&collections).Error
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
@@ -51,7 +53,8 @@ func resolveDigitalCategoryID(categoryName string, fallback uint) uint {
 	return fallback
 }
 
-// saveUploadedPDF menyimpan berkas PDF yang diunggah dan mengembalikan path publik serta ukuran file.
+// saveUploadedPDF membaca berkas PDF yang diunggah dan mengonversinya menjadi Base64 Data URL
+// agar kompatibel dengan filesystem read-only di serverless (Vercel) maupun lokal.
 func saveUploadedPDF(c *gin.Context) (savedPath string, fileSize string, hasFile bool, statusCode int, errMsg string) {
 	file, err := c.FormFile("pdf_file")
 	if err != nil || file == nil {
@@ -63,17 +66,28 @@ func saveUploadedPDF(c *gin.Context) (savedPath string, fileSize string, hasFile
 		return "", "", true, http.StatusBadRequest, "Hanya berkas format .pdf yang diizinkan untuk dokumen digital"
 	}
 
-	uploadDir := "./web/static/uploads/documents"
-	_ = os.MkdirAll(uploadDir, 0755)
-
-	filename := fmt.Sprintf("doc_%d_%s", time.Now().UnixNano(), filepath.Base(file.Filename))
-	dst := filepath.Join(uploadDir, filename)
-	if err := c.SaveUploadedFile(file, dst); err != nil {
-		return "", "", true, http.StatusInternalServerError, "Gagal menyimpan berkas PDF: " + err.Error()
+	const maxPDFSize = 4 << 20 // 4 MB (batas aman payload serverless Vercel 4.5 MB)
+	if file.Size > maxPDFSize {
+		return "", "", true, http.StatusBadRequest, "Ukuran berkas PDF maksimal 4 MB"
 	}
 
-	fileSizeMB := float64(file.Size) / (1024 * 1024)
-	return "/assets/uploads/documents/" + filename, fmt.Sprintf("%.1f MB", fileSizeMB), true, 0, ""
+	src, err := file.Open()
+	if err != nil {
+		return "", "", true, http.StatusInternalServerError, "Gagal membaca berkas PDF: " + err.Error()
+	}
+	defer src.Close()
+
+	data, err := io.ReadAll(io.LimitReader(src, maxPDFSize+1))
+	if err != nil {
+		return "", "", true, http.StatusInternalServerError, "Gagal memproses berkas PDF: " + err.Error()
+	}
+	if int64(len(data)) > maxPDFSize {
+		return "", "", true, http.StatusBadRequest, "Ukuran berkas PDF maksimal 4 MB"
+	}
+
+	dataURL := "data:application/pdf;base64," + base64.StdEncoding.EncodeToString(data)
+	fileSizeMB := float64(len(data)) / (1024 * 1024)
+	return dataURL, fmt.Sprintf("%.2f MB", fileSizeMB), true, 0, ""
 }
 
 // removeLocalDocumentFile menghapus berkas PDF lokal lama jika berada di folder uploads/documents.
@@ -84,8 +98,14 @@ func removeLocalDocumentFile(filePath string) {
 	}
 }
 
-// isLocalDocumentAvailable memeriksa apakah berkas PDF fisik benar-benar ada di disk server.
+// isLocalDocumentAvailable memeriksa apakah berkas PDF tersedia (Data URL, URL eksternal, atau file lokal).
 func isLocalDocumentAvailable(filePath string) bool {
+	if strings.HasPrefix(filePath, "data:application/pdf;base64,") ||
+		strings.HasPrefix(filePath, "http://") ||
+		strings.HasPrefix(filePath, "https://") {
+		return true
+	}
+
 	var localPath string
 	switch {
 	case strings.HasPrefix(filePath, "/assets/"):

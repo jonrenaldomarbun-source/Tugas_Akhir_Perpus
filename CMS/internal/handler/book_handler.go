@@ -1,13 +1,12 @@
 package handler
 
 import (
-	"fmt"
+	"encoding/base64"
+	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"CMS/config"
 	"CMS/internal/model"
@@ -61,7 +60,7 @@ func (h *BookHandler) List(c *gin.Context) {
 	}
 
 	var books []model.Book
-	err := query.Order("books.id ASC").Find(&books).Error
+	err := query.Order("books.id DESC").Find(&books).Error
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
@@ -295,7 +294,8 @@ func (h *BookHandler) Delete(c *gin.Context) {
 	})
 }
 
-// UploadCover menangani unggah file cover buku fisik
+// UploadCover menangani unggah file cover buku fisik sebagai Base64 Data URL
+// agar kompatibel dengan filesystem read-only di serverless (Vercel) maupun lokal.
 func (h *BookHandler) UploadCover(c *gin.Context) {
 	file, err := c.FormFile("cover")
 	if err != nil {
@@ -303,27 +303,48 @@ func (h *BookHandler) UploadCover(c *gin.Context) {
 		return
 	}
 
+	const maxCoverSize = 3 << 20 // 3 MB
+	if file.Size > maxCoverSize {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Ukuran file cover maksimal 3 MB"})
+		return
+	}
+
 	ext := strings.ToLower(filepath.Ext(file.Filename))
-	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp" {
+	var mimeType string
+	switch ext {
+	case ".jpg", ".jpeg":
+		mimeType = "image/jpeg"
+	case ".png":
+		mimeType = "image/png"
+	case ".webp":
+		mimeType = "image/webp"
+	default:
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Format gambar harus JPG, PNG, atau WEBP"})
 		return
 	}
 
-	filename := fmt.Sprintf("cover_%d%s", time.Now().UnixNano(), ext)
-	dstDir := "./web/static/uploads/covers"
-	_ = os.MkdirAll(dstDir, 0755)
-	dstPath := filepath.Join(dstDir, filename)
+	src, err := file.Open()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal membaca file cover"})
+		return
+	}
+	defer src.Close()
 
-	if err := c.SaveUploadedFile(file, dstPath); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal menyimpan file cover"})
+	data, err := io.ReadAll(io.LimitReader(src, maxCoverSize+1))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal memproses file cover"})
+		return
+	}
+	if int64(len(data)) > maxCoverSize {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Ukuran file cover maksimal 3 MB"})
 		return
 	}
 
-	urlPath := "/assets/uploads/covers/" + filename
+	dataURL := "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data)
 	c.JSON(http.StatusOK, gin.H{
 		"status":    "success",
 		"message":   "Cover berhasil diunggah",
-		"cover_url": urlPath,
+		"cover_url": dataURL,
 	})
 }
 

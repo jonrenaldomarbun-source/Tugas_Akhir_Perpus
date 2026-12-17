@@ -93,7 +93,7 @@ func LoadConfig() Config {
 	}
 
 	cfg := Config{
-		AppPort:       getEnv("APP_PORT", "8080"),
+		AppPort:       getEnv("PORT", getEnv("APP_PORT", "8080")),
 		AppEnv:        getEnv("APP_ENV", "development"),
 		AppBaseURL:    strings.TrimRight(getEnv("APP_BASE_URL", "http://localhost:8080"), "/"),
 		FrontendURL:   strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:3000"), "/"),
@@ -163,13 +163,24 @@ func InitDatabase() (*gorm.DB, error) {
 		},
 	)
 
-	// Cek preferensi driver
-	if AppConfig.DBDriver == "postgres" || (AppConfig.DBDriver == "auto" && os.Getenv("DB_HOST") != "") {
-		dsn := fmt.Sprintf(
-			"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=Asia/Jakarta",
-			AppConfig.DBHost, AppConfig.DBUser, AppConfig.DBPassword, AppConfig.DBName, AppConfig.DBPort, AppConfig.DBSSLMode,
-		)
-		log.Printf("[Database] Mencoba koneksi ke PostgreSQL: %s:%s/%s ...", AppConfig.DBHost, AppConfig.DBPort, AppConfig.DBName)
+	// Cek preferensi driver (mendukung DATABASE_URL / POSTGRES_URL untuk cloud Postgres seperti Vercel/Neon/Supabase)
+	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if databaseURL == "" {
+		databaseURL = strings.TrimSpace(os.Getenv("POSTGRES_URL"))
+	}
+
+	if databaseURL != "" || AppConfig.DBDriver == "postgres" || (AppConfig.DBDriver == "auto" && os.Getenv("DB_HOST") != "") {
+		dsn := databaseURL
+		if dsn == "" {
+			dsn = fmt.Sprintf(
+				"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=Asia/Jakarta",
+				AppConfig.DBHost, AppConfig.DBUser, AppConfig.DBPassword, AppConfig.DBName, AppConfig.DBPort, AppConfig.DBSSLMode,
+			)
+			log.Printf("[Database] Mencoba koneksi ke PostgreSQL: %s:%s/%s ...", AppConfig.DBHost, AppConfig.DBPort, AppConfig.DBName)
+		} else {
+			log.Println("[Database] Mencoba koneksi ke PostgreSQL via DATABASE_URL/POSTGRES_URL ...")
+		}
+
 		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{
 			Logger: gormLogger,
 		})
@@ -180,6 +191,9 @@ func InitDatabase() (*gorm.DB, error) {
 			return db, nil
 		}
 		log.Printf("[Database] Gagal terhubung ke PostgreSQL: %v", err)
+		if AppConfig.DBDriver == "postgres" || databaseURL != "" {
+			return nil, fmt.Errorf("gagal terhubung ke PostgreSQL: %w", err)
+		}
 	}
 
 	// Fallback ke SQLite embedded (Pure Go, tanpa CGO)

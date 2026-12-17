@@ -145,7 +145,7 @@ func EnsureDemoAuthAccounts(db *gorm.DB) error {
 
 func seedUsers(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.User{}).Count(&count)
+	db.Unscoped().Model(&model.User{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -230,7 +230,7 @@ func seedUsers(db *gorm.DB) error {
 
 func seedCategories(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.Category{}).Count(&count)
+	db.Unscoped().Model(&model.Category{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -260,7 +260,7 @@ func seedCategories(db *gorm.DB) error {
 
 func seedBooks(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.Book{}).Count(&count)
+	db.Unscoped().Model(&model.Book{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -579,7 +579,7 @@ func seedBooks(db *gorm.DB) error {
 
 func seedDigitalCollections(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.DigitalCollection{}).Count(&count)
+	db.Unscoped().Model(&model.DigitalCollection{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -641,7 +641,7 @@ func seedDigitalCollections(db *gorm.DB) error {
 
 func seedBookings(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.Booking{}).Count(&count)
+	db.Unscoped().Model(&model.Booking{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -810,7 +810,7 @@ func seedBookings(db *gorm.DB) error {
 
 func seedVisitReservations(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.VisitReservation{}).Count(&count)
+	db.Unscoped().Model(&model.VisitReservation{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -870,7 +870,7 @@ func seedVisitReservations(db *gorm.DB) error {
 
 func seedAttendances(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.Attendance{}).Count(&count)
+	db.Unscoped().Model(&model.Attendance{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -934,7 +934,7 @@ func seedAttendances(db *gorm.DB) error {
 
 func seedSurveys(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.Survey{}).Count(&count)
+	db.Unscoped().Model(&model.Survey{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
@@ -1058,7 +1058,7 @@ func seedSurveys(db *gorm.DB) error {
 
 func seedMonthlyArchives(db *gorm.DB) error {
 	var count int64
-	db.Model(&model.MonthlyArchive{}).Count(&count)
+	db.Unscoped().Model(&model.MonthlyArchive{}).Count(&count)
 	if count > 0 {
 		return nil
 	}
