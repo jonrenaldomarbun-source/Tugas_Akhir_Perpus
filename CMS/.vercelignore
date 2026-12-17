@@ -1,0 +1,19 @@
+# Binaries & build artifacts
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Local SQLite database & env files (jangan pernah upload secret/DB lokal ke Vercel)
+*.db
+*.db-journal
+.env
+.env.*
+.env example
+.env yang lama
+
+# Python face_service (dijalankan terpisah dari Go serverless function)
+face_service/
+
