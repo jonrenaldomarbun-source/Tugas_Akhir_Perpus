@@ -10,7 +10,7 @@ import {
   logoutSystem,
   submitChangePassword,
 } from './core/auth.js';
-import { navigateTo } from './core/router.js';
+import { navigateTo, toggleMobileSidebar } from './core/router.js';
 import { filterCurrentTable, togglePasswordVisibility } from './core/utils.js';
 import { toggleModal } from './components/modal.js';
 import { showToast } from './components/toast.js';
@@ -95,6 +95,7 @@ Object.assign(window, {
   logoutSystem,
   submitChangePassword,
   navigateTo,
+  toggleMobileSidebar,
   filterCurrentTable,
   togglePasswordVisibility,
   toggleModal,

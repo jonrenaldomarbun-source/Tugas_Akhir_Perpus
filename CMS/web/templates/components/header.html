@@ -1,24 +1,29 @@
 {{ define "components/header.html" }}
       <!-- TOP HEADER KANAN -->
-      <header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md z-40 border-b border-surface-container px-8 flex items-center justify-between">
+      <header class="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md z-30 border-b border-surface-container px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         <!-- LOGO BPK & NAMA INSTANSI (SLOT CUSTOM PATH CMS: /assets/images/logo-bpk.png) -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <button type="button" onclick="toggleMobileSidebar(true)" aria-label="Buka menu navigasi" class="lg:hidden p-2 -ml-1.5 rounded-xl text-on-surface hover:bg-surface-container-high transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
           <!-- ========================================================================= -->
           <!-- SLOT LOGO BPK (Custom Path CMS: /assets/images/logo-bpk.png)              -->
           <!-- File lokal: CMS/web/static/images/logo-bpk.png                            -->
           <!-- ========================================================================= -->
-          <img src="static/images/bpk.png" alt="Logo BPK RI" class="h-9 w-auto object-contain shrink-0" onerror="this.onerror=null; this.src='/static/images/logo-bpk.png';">
-          <div class="flex flex-col">
-            <span class="text-xs text-primary font-bold tracking-wide">BADAN PEMERIKSA KEUANGAN</span>
-            <span class="text-[11px] text-on-surface-variant font-medium">Perwakilan Provinsi Lampung</span>
+          <img src="static/images/bpk.png" alt="Logo BPK RI" class="h-8 sm:h-9 w-auto object-contain shrink-0" onerror="this.onerror=null; this.src='/static/images/logo-bpk.png';">
+          <div class="flex flex-col min-w-0">
+            <span class="text-[11px] sm:text-xs text-primary font-bold tracking-wide truncate">BADAN PEMERIKSA KEUANGAN</span>
+            <span class="text-[10px] sm:text-[11px] text-on-surface-variant font-medium truncate">Perwakilan Provinsi Lampung</span>
           </div>
         </div>
 
         <!-- STATUS INTEGRASI (PROFIL USER TELAH DIPINDAH KE KIRI BAWAH) -->
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 sm:gap-4 shrink-0">
           <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sistem Terintegrasi
+            <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] sm:text-[11px] font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span class="hidden sm:inline">Sistem Terintegrasi</span>
+              <span class="sm:hidden">Online</span>
             </span>
           </div>
         </div>

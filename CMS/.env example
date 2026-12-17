@@ -47,3 +47,14 @@ GOOGLE_REDIRECT_URL=http://localhost:8080/api/v1/external/auth/google/callback
 CORS_ALLOWED_ORIGINS=http://localhost:8080,http://localhost:3000
 RATE_LIMIT_MAX_REQUESTS=10
 RATE_LIMIT_WINDOW_SECONDS=60
+
+
+-----------------------------------------------------------------------------------
+
+Cara save .env vercel:
+nama file:
+.env.local
+
+isinya:
+# Created by Vercel CLI
+VERCEL_OIDC_TOKEN="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Im1yay00MzAyZWMxYjY3MGY0OGE5OGFkNjFkYWRlNGEyM2JlNyJ9.eyJpc3MiOiJodHRwczovL29pZGMudmVyY2VsLmNvbS9ndW4tc2hvcDEiLCJzdWIiOiJvd25lcjpndW4tc2hvcDE6cHJvamVjdDpjbXM6ZW52aXJvbm1lbnQ6ZGV2ZWxvcG1lbnQiLCJzY29wZSI6Im93bmVyOmd1bi1zaG9wMTpwcm9qZWN0OmNtczplbnZpcm9ubWVudDpkZXZlbG9wbWVudCIsImF1ZCI6Imh0dHBzOi8vdmVyY2VsLmNvbS9ndW4tc2hvcDEiLCJvd25lciI6Imd1bi1zaG9wMSIsIm93bmVyX2lkIjoidGVhbV9DUkU1akswT0twOEs5eUxKOU91QnYzeTYiLCJwcm9qZWN0IjoiY21zIiwicHJvamVjdF9pZCI6InByal9TcjlnN0UxVEduVEtoTk9JWk5weDJmNGhUenBtIiwiZW52aXJvbm1lbnQiOiJkZXZlbG9wbWVudCIsInBsYW4iOiJob2JieSIsInVzZXJfaWQiOiJHRE14U2pBeW1GaDdQNGdkcWlUdktRc3QiLCJjbGllbnRfaWQiOiJjbF9IWXlPUEJOdEZNZkhoYVVuOUw0UVBmVFp6NlRQNDdicCIsImFwcF9pZCI6ImNsX0hZeU9QQk50Rk1mSGhhVW45TDRRUGZUWno2VFA0N2JwIiwibmJmIjoxNzk3NDgzMTQ4LCJpYXQiOjE3OTc0ODMxNDgsImV4cCI6MTc5NzUyNjM0OH0.fhDJVgOVSYBmN7_fVkYVPUHvDhCn9mvZv4o9ZuxzWKT5JMBe4VFqlAGcX7_J-AHtQBkw915z7g1U915PbI0bBO9K0F7NazXtt4uHxIIyQDuqCUYeY0EFQyfcXZuvnB4nrM7PRbovMPV0mK_oJWqVtuGgt8WofHN5q6_mkTZFfKXynnpsPU_2WURZXCXrPkSwJzPA_4WtqEYfPs1fu0gDuQFuo4aBDs6EwMPnJajjf6LJhThRfX4ebcqASaTGkebuVnmzv3iotAT8kL1pWRUl7YRzFynsWsBbTK8gDXv7dQRuhDA9451QVaoV47h2Cy7Sa1LpKnqB36sX9OnFhcZUfQ"

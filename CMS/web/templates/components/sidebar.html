@@ -1,18 +1,26 @@
 {{ define "components/sidebar.html" }}
+    <!-- BACKDROP SIDEBAR MOBILE -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
+
     <!-- SIDEBAR NAVIGASI -->
-    <aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-surface-container overflow-y-auto">
+    <aside id="cms-sidebar" class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-surface-container overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
       <div class="flex flex-col gap-5">
         <!-- BRANDING LOGO LION & JUDUL PORTAL -->
-        <div class="px-5 flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
-          <!-- ========================================================================= -->
-          <!-- SLOT LOGO LION (Custom Path CMS: /assets/images/logo-lion.png)            -->
-          <!-- File lokal: CMS/web/static/images/logo-lion.png                          -->
-          <!-- ========================================================================= -->
-          <img src="../static/images/lion.png" alt="Logo LION" class="w-10 h-10 object-contain rounded-xl shrink-0 shadow-xs border border-primary/10" onerror="this.onerror=null; this.src='/static/images/logo-lion.png';">
-          <div class="min-w-0">
-            <div class="text-base text-primary tracking-tight font-bold truncate">LION Portal</div>
-            <div class="text-[11px] text-on-surface-variant font-medium truncate">Library On haNd • Admin</div>
+        <div class="px-5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 cursor-pointer min-w-0" onclick="navigateTo('dashboard')">
+            <!-- ========================================================================= -->
+            <!-- SLOT LOGO LION (Custom Path CMS: /assets/images/logo-lion.png)            -->
+            <!-- File lokal: CMS/web/static/images/logo-lion.png                          -->
+            <!-- ========================================================================= -->
+            <img src="../static/images/lion.png" alt="Logo LION" class="w-10 h-10 object-contain rounded-xl shrink-0 shadow-xs border border-primary/10" onerror="this.onerror=null; this.src='/static/images/logo-lion.png';">
+            <div class="min-w-0">
+              <div class="text-base text-primary tracking-tight font-bold truncate">LION Portal</div>
+              <div class="text-[11px] text-on-surface-variant font-medium truncate">Library On haNd • Admin</div>
+            </div>
           </div>
+          <button type="button" onclick="toggleMobileSidebar(false)" aria-label="Tutup menu navigasi" class="lg:hidden p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
         </div>
 
         <!-- MENU NAVIGASI ARSIP -->

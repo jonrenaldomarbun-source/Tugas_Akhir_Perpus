@@ -20,7 +20,25 @@ const ROUTE_HANDLERS = {
   'pusat-laporan': () => fetchArchives(),
 };
 
+export function toggleMobileSidebar(forceOpen) {
+  const sidebar = document.getElementById('cms-sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  if (!sidebar) return;
+
+  const shouldOpen =
+    typeof forceOpen === 'boolean' ? forceOpen : sidebar.classList.contains('-translate-x-full');
+
+  if (shouldOpen) {
+    sidebar.classList.remove('-translate-x-full');
+    if (backdrop) backdrop.classList.remove('hidden');
+  } else {
+    sidebar.classList.add('-translate-x-full');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+}
+
 export function navigateTo(route) {
+  toggleMobileSidebar(false);
   document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
   const target = document.getElementById('view-' + route);
   if (target) target.classList.remove('hidden');
