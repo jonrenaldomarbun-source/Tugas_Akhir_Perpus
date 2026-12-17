@@ -10,6 +10,7 @@ import (
 	"CMS/config"
 	"CMS/internal/model"
 	"CMS/internal/service"
+	"CMS/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xuri/excelize/v2"
@@ -138,7 +139,17 @@ func (h *BookingHandler) Create(c *gin.Context) {
 		return
 	}
 
+	var userIDPtr *uint
+	if authHeader := c.GetHeader("Authorization"); strings.HasPrefix(authHeader, "Bearer ") {
+		tokenString := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+		if claims, err := utils.ParseAccessToken(tokenString); err == nil {
+			uid := claims.UserID
+			userIDPtr = &uid
+		}
+	}
+
 	booking, err := h.circService.CreateBooking(service.CreateBookingDTO{
+		UserID:        userIDPtr,
 		BorrowerName:  req.BorrowerName,
 		BorrowerPhone: req.BorrowerPhone,
 		BorrowerEmail: req.BorrowerEmail,

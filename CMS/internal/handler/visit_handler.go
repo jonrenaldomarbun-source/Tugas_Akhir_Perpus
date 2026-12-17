@@ -12,6 +12,7 @@ import (
 
 	"CMS/config"
 	"CMS/internal/model"
+	"CMS/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xuri/excelize/v2"
@@ -149,7 +150,20 @@ func (h *VisitHandler) Create(c *gin.Context) {
 		letterPath = fmt.Sprintf("/assets/uploads/letters/Surat_%s.pdf", strings.ReplaceAll(institution, " ", "_"))
 	}
 
+	var userIDPtr *uint
+	if authHeader := c.GetHeader("Authorization"); strings.HasPrefix(authHeader, "Bearer ") {
+		tokenString := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+		if claims, err := utils.ParseAccessToken(tokenString); err == nil {
+			uid := claims.UserID
+			userIDPtr = &uid
+			if email == "" {
+				email = claims.Email
+			}
+		}
+	}
+
 	visit := model.VisitReservation{
+		UserID:          userIDPtr,
 		InstitutionName: institution,
 		PersonInCharge:  pj,
 		Phone:           phone,
@@ -177,6 +191,50 @@ func (h *VisitHandler) Create(c *gin.Context) {
 		"status":  "success",
 		"message": "Jadwal kunjungan baru berhasil ditambahkan",
 		"data":    visit,
+	})
+}
+
+// MyVisits mengambil daftar pengajuan kunjungan milik pengguna yang sedang login
+func (h *VisitHandler) MyVisits(c *gin.Context) {
+	db := config.DB
+	userIDVal, _ := c.Get("user_id")
+	userEmailVal, _ := c.Get("user_email")
+
+	userID, _ := userIDVal.(uint)
+	userEmail, _ := userEmailVal.(string)
+
+	query := db.Model(&model.VisitReservation{})
+	if userID > 0 && userEmail != "" {
+		query = query.Where("user_id = ? OR LOWER(email) = LOWER(?)", userID, userEmail)
+	} else if userID > 0 {
+		query = query.Where("user_id = ?", userID)
+	} else if userEmail != "" {
+		query = query.Where("LOWER(email) = LOWER(?)", userEmail)
+	} else {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"status":  "error",
+			"message": "Identitas pengguna tidak ditemukan",
+		})
+		return
+	}
+
+	status := c.Query("status")
+	if status != "" && status != "all" {
+		query = query.Where("LOWER(status) = LOWER(?)", status)
+	}
+
+	var visits []model.VisitReservation
+	if err := query.Order("created_at DESC, id DESC").Find(&visits).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal mengambil riwayat kunjungan Anda: " + err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data":   visits,
 	})
 }
 

@@ -154,6 +154,7 @@ func SetupRouter() *gin.Engine {
 		}
 
 		bookingHandler := handler.NewBookingHandler()
+		visitHandler := handler.NewVisitHandler()
 
 		// Endpoint terproteksi untuk profil pengguna aktif (JWT access token)
 		userProtected := api.Group("")
@@ -161,6 +162,7 @@ func SetupRouter() *gin.Engine {
 		{
 			userProtected.GET("/me", userAuthHandler.Me)
 			userProtected.GET("/bookings/my", bookingHandler.MyBookings)
+			userProtected.GET("/visits/my", visitHandler.MyVisits)
 
 			// Manajemen biometrik wajah khusus pengguna internal (perlu sesi login valid)
 			faceProtected := userProtected.Group("/me/face")
@@ -175,7 +177,6 @@ func SetupRouter() *gin.Engine {
 		// Inisialisasi Handlers Modul Operasional CMS & Public
 		dashboardHandler := handler.NewDashboardHandler()
 		attendanceHandler := handler.NewAttendanceHandler()
-		visitHandler := handler.NewVisitHandler()
 		bookHandler := handler.NewBookHandler()
 		digitalHandler := handler.NewDigitalHandler()
 		surveyHandler := handler.NewSurveyHandler()

@@ -14,6 +14,7 @@ import 'booking_saya_screen.dart';
 import 'face_security_screen.dart';
 import 'jadwal_kunjungan_screen.dart';
 import 'katalog_koleksi_screen.dart';
+import 'kunjungan_saya_screen.dart';
 import 'survey_rating_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -458,16 +459,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
 
-              // Card 2a: Booking Saya / Riwayat Booking (Manual Book 1.5.2 & 1.5.3)
-              _buildResponsiveServiceCard(
-                title: 'Booking Saya',
-                desc: 'Pantau daftar pengajuan, status booking, dan catatan pustakawan.',
-                icon: Icons.bookmarks_rounded,
-                btnText: 'Lihat Status Booking',
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingSayaScreen()));
-                },
-              ),
+              // Card 2a: Booking Saya / Riwayat Booking (Internal BPK Only)
+              if (isInternal)
+                _buildResponsiveServiceCard(
+                  title: 'Booking Saya',
+                  desc: 'Pantau daftar pengajuan, status booking, dan catatan pustakawan.',
+                  icon: Icons.bookmarks_rounded,
+                  btnText: 'Lihat Status Booking',
+                  onTap: () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingSayaScreen()));
+                  },
+                ),
 
               // Card 2b: Keamanan Wajah (Internal BPK Only)
               if (isInternal)
@@ -489,6 +491,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 btnText: 'Booking Slot',
                 onTap: () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const JadwalKunjunganScreen()));
+                },
+              ),
+
+              // Card 3a: Kunjungan Saya (Internal & Eksternal)
+              _buildResponsiveServiceCard(
+                title: 'Kunjungan Saya',
+                desc: 'Pantau riwayat pengajuan kunjungan & status diterima atau ditolak admin.',
+                icon: Icons.fact_check_rounded,
+                btnText: 'Lihat Status Kunjungan',
+                onTap: () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const KunjunganSayaScreen()));
                 },
               ),
 

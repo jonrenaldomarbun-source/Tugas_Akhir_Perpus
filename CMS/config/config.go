@@ -105,8 +105,8 @@ func LoadConfig() Config {
 		DBName:        getEnv("DB_NAME", "lion_perpus_db"),
 		DBSSLMode:     getEnv("DB_SSLMODE", "disable"),
 		JWTSecret:     jwtSecret,
-		AdminEmail:    getEnv("ADMIN_EMAIL", "pustaka.lampung@bpk.go.id"),
-		AdminPassword: getEnv("ADMIN_PASSWORD", "BPKLampung2026!"),
+		AdminEmail:    getEnv("ADMIN_EMAIL", "admin@bpk.go.id"),
+		AdminPassword: getEnv("ADMIN_PASSWORD", "admin123"),
 
 		InternalEmailDomain:  internalDomain,
 		JWTAccessSecret:      getEnv("JWT_ACCESS_SECRET", jwtSecret),

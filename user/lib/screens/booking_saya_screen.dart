@@ -17,7 +17,6 @@ class BookingSayaScreen extends StatefulWidget {
 class _BookingSayaScreenState extends State<BookingSayaScreen> {
   List<BookingModel> _bookings = [];
   bool _isLoading = true;
-  bool _useSampleData = false;
   BookingStatus? _selectedFilter;
   String _userName = 'Pegawai Demo BPK';
   String _userEmail = 'pegawai.demo@bpk.go.id';
@@ -45,25 +44,9 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
     if (!mounted) return;
 
     setState(() {
-      if (serverBookings.isNotEmpty && !_useSampleData) {
-        _bookings = serverBookings;
-      } else {
-        // Jika belum ada data booking di server atau mode contoh aktif, tampilkan data contoh
-        _useSampleData = true;
-        _bookings = BookingModel.sampleBookings(
-          borrowerName: _userName,
-          borrowerEmail: _userEmail,
-        );
-      }
+      _bookings = serverBookings;
       _isLoading = false;
     });
-  }
-
-  Future<void> _toggleSampleMode(bool value) async {
-    setState(() {
-      _useSampleData = value;
-    });
-    await _loadBookings();
   }
 
   List<BookingModel> get _filteredBookings {
@@ -108,52 +91,13 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Top back link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back, size: 16, color: Color(0xFF6B7280)),
-                      label: const Text(
-                        'Kembali ke Beranda',
-                        style: TextStyle(color: Color(0xFF6B7280), fontSize: 13, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    // Toggle Data Contoh vs Data Server
-                    InkWell(
-                      onTap: () => _toggleSampleMode(!_useSampleData),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: _useSampleData ? const Color(0xFFFEF3C7) : const Color(0xFFE0F2FE),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: _useSampleData ? const Color(0xFFF59E0B) : const Color(0xFF0284C7),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              _useSampleData ? Icons.science_outlined : Icons.cloud_done_outlined,
-                              size: 14,
-                              color: _useSampleData ? const Color(0xFFB45309) : const Color(0xFF0369A1),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              _useSampleData ? 'Data Contoh' : 'Data Server',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _useSampleData ? const Color(0xFFB45309) : const Color(0xFF0369A1),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                TextButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back, size: 16, color: Color(0xFF6B7280)),
+                  label: const Text(
+                    'Kembali ke Beranda',
+                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
                 ),
                 const SizedBox(height: 8),
 
@@ -215,7 +159,7 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Tips: Segera ambil buku yang berstatus Siap Diambil agar tidak dibatalkan dan stok dapat dipesan pemustaka lain.',
+                                'Info: Peminjaman buku diproses langsung berdasarkan ketersediaan stok (batas maksimal 21 hari kalender).',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -239,16 +183,6 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
                   child: Row(
                     children: [
                       _buildFilterChip(label: 'Semua (${_bookings.length})', status: null),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Menunggu Persetujuan',
-                        status: BookingStatus.menungguPersetujuan,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Siap Diambil',
-                        status: BookingStatus.siapDiambil,
-                      ),
                       const SizedBox(width: 8),
                       _buildFilterChip(
                         label: 'Sedang Dipinjam',

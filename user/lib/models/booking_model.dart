@@ -124,12 +124,6 @@ class BookingModel {
 
   static BookingStatus parseStatus(String raw) {
     final s = raw.trim().toLowerCase();
-    if (s == 'pending' || s == 'waiting' || s.contains('menunggu')) {
-      return BookingStatus.menungguPersetujuan;
-    }
-    if (s == 'approved' || s == 'ready' || s.contains('siap diambil') || s.contains('disetujui')) {
-      return BookingStatus.siapDiambil;
-    }
     if (s == 'returned' || s.contains('selesai') || s.contains('dikembalikan')) {
       return BookingStatus.selesai;
     }

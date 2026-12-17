@@ -17,6 +17,9 @@ func SeedAll(db *gorm.DB) error {
 	if err := seedUsers(db); err != nil {
 		return err
 	}
+	if err := EnsureAdminAccount(db); err != nil {
+		return err
+	}
 	if err := EnsureDemoAuthAccounts(db); err != nil {
 		return err
 	}
@@ -46,6 +49,46 @@ func SeedAll(db *gorm.DB) error {
 	}
 
 	log.Println("[Seeder] Seluruh dataset awal berhasil diisi ke database.")
+	return nil
+}
+
+// EnsureAdminAccount memastikan akun admin di database sesuai dengan konfigurasi .env (ADMIN_EMAIL & ADMIN_PASSWORD)
+func EnsureAdminAccount(db *gorm.DB) error {
+	adminEmail := config.AppConfig.AdminEmail
+	adminPass := config.AppConfig.AdminPassword
+
+	var admin model.User
+	err := db.Where("role = ?", "admin").First(&admin).Error
+	if err == gorm.ErrRecordNotFound {
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(adminPass), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		return db.Create(&model.User{
+			Name:        "Pustakawan Admin",
+			Email:       adminEmail,
+			NipKtp:      "19880412 201101 1 003",
+			Password:    string(hashedPassword),
+			Role:        "admin",
+			Institution: "BPK RI Perwakilan Provinsi Lampung",
+			WhatsApp:    "0811790012",
+		}).Error
+	} else if err != nil {
+		return err
+	}
+
+	needsEmailUpdate := admin.Email != adminEmail
+	hasLegacyDefaultPass := bcrypt.CompareHashAndPassword([]byte(admin.Password), []byte("BPKLampung2026!")) == nil
+	if needsEmailUpdate || hasLegacyDefaultPass {
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(adminPass), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		return db.Model(&admin).Updates(map[string]interface{}{
+			"email":    adminEmail,
+			"password": string(hashedPassword),
+		}).Error
+	}
 	return nil
 }
 

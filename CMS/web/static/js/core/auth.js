@@ -24,9 +24,7 @@ export async function checkAuthSession() {
 
 export function updateUserProfileHeader(user) {
   const nameEl = document.getElementById('headerAdminName');
-  const nipEl = document.getElementById('headerAdminNip');
   if (nameEl) nameEl.textContent = user.name || 'Pustakawan Admin';
-  if (nipEl) nipEl.textContent = 'NIP. ' + (user.nip_ktp || '19880412 201101 1 003');
 }
 
 export function showLoginScreen() {

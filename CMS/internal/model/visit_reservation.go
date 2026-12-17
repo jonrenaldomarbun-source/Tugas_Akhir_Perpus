@@ -8,6 +8,7 @@ import (
 
 type VisitReservation struct {
 	ID              uint           `gorm:"primaryKey" json:"id"`
+	UserID          *uint          `gorm:"index" json:"user_id,omitempty"`
 	InstitutionName string         `gorm:"size:255;not null" json:"institution_name"`
 	PersonInCharge  string         `gorm:"size:255;not null" json:"person_in_charge"`
 	Phone           string         `gorm:"size:32" json:"phone"`

@@ -28,8 +28,8 @@ EMAIL_VERIFICATION_TTL_MINUTES=60
 PASSWORD_RESET_TTL_MINUTES=30
 
 # Kredensial Akun Default Pustakawan Admin
-ADMIN_EMAIL=pustaka.lampung@bpk.go.id
-ADMIN_PASSWORD=BPKLampung2026!
+ADMIN_EMAIL=admin@bpk.go.id
+ADMIN_PASSWORD=admin123
 
 # Konfigurasi SMTP Pengiriman Email (Verifikasi, Reset Password, & Teguran)
 SMTP_HOST=smtp.gmail.com

@@ -6,6 +6,7 @@ import '../models/auth_user_model.dart';
 import '../models/book_model.dart';
 import '../models/booking_model.dart';
 import '../models/collection_model.dart';
+import '../models/visit_model.dart';
 import 'session_service.dart';
 
 class ApiService {
@@ -559,20 +560,38 @@ class ApiService {
     }
   }
 
+  /// Helper GET dengan Bearer token + auto-refresh jika 401
+  static Future<http.Response?> _authorizedGet(String path) async {
+    var token = await SessionService.getAccessToken();
+    final headers = Map<String, String>.from(_headers);
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    var response = await http
+        .get(Uri.parse('$baseUrl$path'), headers: headers)
+        .timeout(const Duration(seconds: 6));
+
+    if (response.statusCode == 401) {
+      final refreshed = await refreshAuthToken();
+      if (refreshed['success'] == true) {
+        token = await SessionService.getAccessToken();
+        if (token != null && token.isNotEmpty) {
+          headers['Authorization'] = 'Bearer $token';
+          response = await http
+              .get(Uri.parse('$baseUrl$path'), headers: headers)
+              .timeout(const Duration(seconds: 6));
+        }
+      }
+    }
+    return response;
+  }
+
   /// Fetch user's own booking list from backend
   static Future<List<BookingModel>> getMyBookings() async {
     try {
-      final token = await SessionService.getAccessToken();
-      final headers = Map<String, String>.from(_headers);
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
-      }
-
-      final response = await http
-          .get(Uri.parse('$baseUrl/bookings/my'), headers: headers)
-          .timeout(const Duration(seconds: 6));
-
-      if (response.statusCode == 200) {
+      final response = await _authorizedGet('/bookings/my');
+      if (response != null && response.statusCode == 200) {
         final body = jsonDecode(response.body);
         final List data = body['data'] ?? [];
         return data
@@ -589,9 +608,15 @@ class ApiService {
   /// Submit book loan booking
   static Future<Map<String, dynamic>> submitBooking(Map<String, dynamic> data) async {
     try {
+      final token = await SessionService.getAccessToken();
+      final headers = Map<String, String>.from(_headers);
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
       final response = await http.post(
         Uri.parse('$baseUrl/bookings'),
-        headers: _headers,
+        headers: headers,
         body: jsonEncode(data),
       ).timeout(const Duration(seconds: 6));
 
@@ -610,12 +635,36 @@ class ApiService {
     }
   }
 
+  /// Fetch user's own visit reservation history from backend
+  static Future<List<VisitModel>> getMyVisits() async {
+    try {
+      final response = await _authorizedGet('/visits/my');
+      if (response != null && response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final List data = body['data'] ?? [];
+        return data
+            .whereType<Map<String, dynamic>>()
+            .map((item) => VisitModel.fromJson(item))
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('Error getMyVisits: $e');
+    }
+    return [];
+  }
+
   /// Submit visit schedule
   static Future<Map<String, dynamic>> submitVisit(Map<String, dynamic> data) async {
     try {
+      final token = await SessionService.getAccessToken();
+      final headers = Map<String, String>.from(_headers);
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
       final response = await http.post(
         Uri.parse('$baseUrl/visits'),
-        headers: _headers,
+        headers: headers,
         body: jsonEncode(data),
       ).timeout(const Duration(seconds: 6));
 

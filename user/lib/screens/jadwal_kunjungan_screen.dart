@@ -54,6 +54,8 @@ class _JadwalKunjunganScreenState extends State<JadwalKunjunganScreen> {
 
   Future<void> _loadSession() async {
     final v = await SessionService.getVisitorSession();
+    final u = await SessionService.getAuthUser();
+    if (!mounted) return;
     if (v != null) {
       _fullNameCtrl.text = v.name;
       _emailCtrl.text = v.email;
@@ -64,6 +66,17 @@ class _JadwalKunjunganScreenState extends State<JadwalKunjunganScreen> {
         setState(() => _institutionType = 'BPK RI');
       }
       if (v.nomorKtp != null) _ktpCtrl.text = v.nomorKtp!;
+    } else if (u != null) {
+      _fullNameCtrl.text = u.name;
+      _emailCtrl.text = u.email;
+      if (u.whatsapp != null && u.whatsapp!.isNotEmpty) _waCtrl.text = u.whatsapp!;
+      if (u.institution != null && u.institution!.isNotEmpty) {
+        _institutionNameCtrl.text = u.institution!;
+      }
+      if (u.isInternal) {
+        if (u.nipKtp != null) _nipCtrl.text = u.nipKtp!;
+        setState(() => _institutionType = 'BPK RI');
+      }
     }
   }
 

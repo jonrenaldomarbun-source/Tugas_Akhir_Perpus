@@ -24,6 +24,7 @@ func NewCirculationService() *CirculationService {
 }
 
 type CreateBookingDTO struct {
+	UserID        *uint  `json:"user_id,omitempty"`
 	BorrowerName  string `json:"borrower_name"`
 	BorrowerPhone string `json:"borrower_phone"`
 	BorrowerEmail string `json:"borrower_email"`
@@ -93,6 +94,7 @@ func (s *CirculationService) CreateBooking(dto CreateBookingDTO) (*model.Booking
 		booking = model.Booking{
 			BookingCode:   bookingCode,
 			BookID:        book.ID,
+			UserID:        dto.UserID,
 			BorrowerName:  dto.BorrowerName,
 			BorrowerPhone: dto.BorrowerPhone,
 			BorrowerEmail: dto.BorrowerEmail,
