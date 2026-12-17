@@ -69,12 +69,12 @@ class _JadwalKunjunganScreenState extends State<JadwalKunjunganScreen> {
     } else if (u != null) {
       _fullNameCtrl.text = u.name;
       _emailCtrl.text = u.email;
-      if (u.whatsapp != null && u.whatsapp!.isNotEmpty) _waCtrl.text = u.whatsapp!;
-      if (u.institution != null && u.institution!.isNotEmpty) {
-        _institutionNameCtrl.text = u.institution!;
+      if (u.whatsapp.isNotEmpty) _waCtrl.text = u.whatsapp;
+      if (u.institution.isNotEmpty) {
+        _institutionNameCtrl.text = u.institution;
       }
       if (u.isInternal) {
-        if (u.nipKtp != null) _nipCtrl.text = u.nipKtp!;
+        if (u.nipKtp.isNotEmpty) _nipCtrl.text = u.nipKtp;
         setState(() => _institutionType = 'BPK RI');
       }
     }

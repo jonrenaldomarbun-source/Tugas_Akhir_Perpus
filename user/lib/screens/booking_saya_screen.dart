@@ -19,7 +19,6 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
   bool _isLoading = true;
   BookingStatus? _selectedFilter;
   String _userName = 'Pegawai Demo BPK';
-  String _userEmail = 'pegawai.demo@bpk.go.id';
 
   @override
   void initState() {
@@ -34,10 +33,8 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
     final authUser = await SessionService.getAuthUser();
     if (visitor != null && visitor.name.isNotEmpty) {
       _userName = visitor.name;
-      if (visitor.email.isNotEmpty) _userEmail = visitor.email;
     } else if (authUser != null && authUser.name.isNotEmpty) {
       _userName = authUser.name;
-      if (authUser.email.isNotEmpty) _userEmail = authUser.email;
     }
 
     final serverBookings = await ApiService.getMyBookings();
