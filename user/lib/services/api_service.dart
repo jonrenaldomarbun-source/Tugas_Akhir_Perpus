@@ -10,8 +10,15 @@ import '../models/visit_model.dart';
 import 'session_service.dart';
 
 class ApiService {
+  // Override opsional saat build/run via: --dart-define=API_BASE_URL=https://.../api/v1
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
   // Base URL untuk Backend Go (Gin & GORM)
   static String get defaultBaseUrl {
+    final envUrl = _envBaseUrl.trim();
+    if (envUrl.isNotEmpty) {
+      return envUrl.replaceAll(RegExp(r'/+$'), '');
+    }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8080/api/v1';
     }
@@ -28,7 +35,11 @@ class ApiService {
   /// Resolve relative or absolute URLs to full URLs matching the active platform
   static String resolveUrl(String? path) {
     if (path == null || path.trim().isEmpty) return '';
-    var trimmed = path.trim().replaceAll(r'\', '/');
+    final rawTrimmed = path.trim();
+    if (rawTrimmed.startsWith('data:')) {
+      return rawTrimmed;
+    }
+    var trimmed = rawTrimmed.replaceAll(r'\', '/');
     final serverRoot = baseUrl.replaceAll(RegExp(r'/api/v1/?$'), '');
 
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {

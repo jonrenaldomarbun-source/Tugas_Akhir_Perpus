@@ -79,12 +79,11 @@ func (s *AuthService) RegisterInternal(req dto.InternalRegisterRequest) (*model.
 		return nil, "", &ServiceError{StatusCode: http.StatusInternalServerError, Message: "Gagal menyimpan akun pengguna"}
 	}
 
-	devVerifyURL, err := s.sendVerificationToken(user, "/api/v1/internal/verify-email")
-	if err != nil {
+	if _, err := s.sendVerificationToken(user, "/api/v1/internal/verify-email"); err != nil {
 		return nil, "", &ServiceError{StatusCode: http.StatusInternalServerError, Message: "Akun dibuat, namun gagal mengirim email verifikasi"}
 	}
 
-	return user, devVerifyURL, nil
+	return user, "", nil
 }
 
 // RegisterExternal mendaftarkan pengguna eksternal (publik) dengan domain email bebas dan verifikasi email
@@ -125,12 +124,11 @@ func (s *AuthService) RegisterExternal(req dto.ExternalRegisterRequest) (*model.
 		return nil, "", &ServiceError{StatusCode: http.StatusInternalServerError, Message: "Gagal menyimpan akun pengguna: " + errMsg}
 	}
 
-	devVerifyURL, err := s.sendVerificationToken(user, "/api/v1/external/verify-email")
-	if err != nil {
+	if _, err := s.sendVerificationToken(user, "/api/v1/external/verify-email"); err != nil {
 		return nil, "", &ServiceError{StatusCode: http.StatusInternalServerError, Message: "Akun dibuat, namun gagal mengirim email verifikasi"}
 	}
 
-	return user, devVerifyURL, nil
+	return user, "", nil
 }
 
 // validateAndHashRegistration memvalidasi kecocokan/kekuatan password, duplikasi email, lalu menghasilkan hash bcrypt
@@ -330,20 +328,14 @@ func (s *AuthService) ResendVerification(req dto.ResendVerificationRequest) (str
 		endpointPath = "/api/v1/internal/verify-email"
 	}
 
-	devVerifyURL, err := s.sendVerificationToken(user, endpointPath)
-	if err != nil {
+	if _, err := s.sendVerificationToken(user, endpointPath); err != nil {
 		log.Printf("[AuthService] ResendVerification sendVerificationToken error: %v", err)
-		var errDetails []string
-		if config.AppConfig.AppEnv == "development" {
-			errDetails = []string{err.Error()}
-		}
 		return "", &ServiceError{
 			StatusCode: http.StatusInternalServerError,
 			Message:    "Gagal mengirim ulang email verifikasi",
-			Errors:     errDetails,
 		}
 	}
-	return devVerifyURL, nil
+	return "", nil
 }
 
 // RefreshAccessToken memvalidasi refresh token dan melakukan rotasi token
@@ -509,9 +501,6 @@ func (s *AuthService) sendVerificationToken(user *model.User, endpointPath strin
 	verifyURL := fmt.Sprintf("%s%s?token=%s", config.AppConfig.AppBaseURL, endpointPath, rawToken)
 	if err := utils.SendVerificationEmail(user.Email, user.Name, verifyURL); err != nil {
 		return "", err
-	}
-	if config.AppConfig.AppEnv == "development" && utils.IsMailerDevMode() {
-		return verifyURL, nil
 	}
 	return "", nil
 }

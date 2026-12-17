@@ -210,8 +210,8 @@ func TestAuthService_ResendVerification(t *testing.T) {
 		if svcErr != nil {
 			t.Fatalf("expected no error, got %+v", svcErr)
 		}
-		if devURL == "" {
-			t.Errorf("expected devVerifyURL in dev mode, got empty string")
+		if devURL != "" {
+			t.Errorf("expected empty devVerifyURL (dev verify mode disabled), got %q", devURL)
 		}
 	})
 
