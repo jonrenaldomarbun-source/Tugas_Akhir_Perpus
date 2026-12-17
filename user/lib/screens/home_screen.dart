@@ -27,6 +27,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   VisitorModel? _visitor;
   AuthUserModel? _authUser;
+  int _currentTab = 0;
 
   String get _displayName {
     if (_visitor != null && _visitor!.name.trim().isNotEmpty) return _visitor!.name;
@@ -38,6 +39,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_visitor != null && _visitor!.type.trim().isNotEmpty) return _visitor!.type;
     if (_authUser != null) return _authUser!.isInternal ? 'Internal' : 'Eksternal';
     return 'Eksternal';
+  }
+
+  String get _displayEmail {
+    if (_visitor != null && _visitor!.email.trim().isNotEmpty) return _visitor!.email;
+    if (_authUser != null && _authUser!.email.trim().isNotEmpty) return _authUser!.email;
+    return '';
+  }
+
+  String get _initials {
+    final parts = _displayName.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'P';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
   @override
@@ -64,590 +78,421 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = ResponsiveBreakpoints.isDesktop(context);
-    final isMobile = ResponsiveBreakpoints.isMobile(context);
+    final isInternal = _displayType == 'Internal';
 
     return Scaffold(
-      backgroundColor: AppTheme.bodyStart,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(74),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(
-              bottom: BorderSide(color: AppTheme.orangeBorder, width: 3),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black12,
-                blurRadius: 4,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            child: ResponsiveContainer(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
-                children: [
-                  // BPK Official Emblem/Logo
-                  SizedBox(
-                    width: isMobile ? 38 : 44,
-                    height: isMobile ? 38 : 44,
-                    child: Image.asset(
-                      'assets/images/bpk.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Icon(Icons.account_balance, color: AppTheme.gold, size: isMobile ? 22 : 26),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'BADAN PEMERIKSA KEUANGAN',
-                            style: TextStyle(
-                              color: AppTheme.dark,
-                              fontSize: isMobile ? 12 : 14,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'PERWAKILAN PROVINSI LAMPUNG',
-                            style: TextStyle(
-                              color: const Color(0xFF6B7280),
-                              fontSize: isMobile ? 9 : 11,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (isDesktop)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        border: Border.all(color: const Color(0xFFA7F3D0)),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle, color: Color(0xFF059669), size: 16),
-                          const SizedBox(width: 6),
-                          Text(
-                            '$_displayName ($_displayType)',
-                            style: const TextStyle(
-                              color: Color(0xFF065F46),
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      backgroundColor: AppTheme.surface,
+      body: IndexedStack(
+        index: _currentTab,
+        children: [
+          _buildHomeTab(isInternal),
+          _buildActivityTab(isInternal),
+          _buildAccountTab(isInternal),
+        ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // Gold Sub-Header Ribbon
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              color: AppTheme.gold,
-              child: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    'PERWAKILAN PROVINSI LAMPUNG',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2.0,
-                    ),
-                  ),
-                ),
-              ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surfaceLowest,
+          border: Border(top: BorderSide(color: AppTheme.surfaceHigh, width: 1)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0D000000),
+              blurRadius: 12,
+              offset: Offset(0, -3),
             ),
-
-            // Hero Branding Section
-            Padding(
-              padding: EdgeInsets.only(
-                top: isMobile ? 20 : 32,
-                bottom: isMobile ? 14 : 20,
-                left: 16,
-                right: 16,
-              ),
-              child: Column(
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        style: TextStyle(
-                          fontSize: isMobile ? 32 : 46,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Inter',
-                        ),
-                        children: const [
-                          TextSpan(text: 'LI', style: TextStyle(color: AppTheme.redBrand, fontWeight: FontWeight.w900)),
-                          TextSpan(text: 'brary ', style: TextStyle(color: AppTheme.dark)),
-                          TextSpan(text: 'O', style: TextStyle(color: AppTheme.redBrand, fontWeight: FontWeight.w900)),
-                          TextSpan(text: 'n ', style: TextStyle(color: AppTheme.dark)),
-                          TextSpan(text: 'ha', style: TextStyle(color: AppTheme.dark)),
-                          TextSpan(text: 'N', style: TextStyle(color: AppTheme.redBrand, fontWeight: FontWeight.w900)),
-                          TextSpan(text: 'd', style: TextStyle(color: AppTheme.dark)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Perpustakaan Semakin Dekat Dalam Genggaman.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: const Color(0xFF6B7280),
-                      fontSize: isMobile ? 13 : 17,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
+          ],
+        ),
+        child: NavigationBar(
+          height: 68,
+          backgroundColor: AppTheme.surfaceLowest,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: AppTheme.primary.withValues(alpha: 0.12),
+          selectedIndex: _currentTab,
+          onDestinationSelected: (idx) => setState(() => _currentTab = idx),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined, color: AppTheme.onSurfaceVariant),
+              selectedIcon: Icon(Icons.home_rounded, color: AppTheme.primary),
+              label: 'Beranda',
             ),
-
-            // Main Body Content (Langsung tampilkan dashboard layanan setelah login)
-            ResponsiveContainer(
-              maxWidth: 1200,
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 12 : 24,
-                vertical: 8,
-              ),
-              child: _buildCheckedInView(),
+            NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined, color: AppTheme.onSurfaceVariant),
+              selectedIcon: Icon(Icons.receipt_long_rounded, color: AppTheme.primary),
+              label: 'Aktivitas',
             ),
-
-            // Footer
-            _buildFooter(),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded, color: AppTheme.onSurfaceVariant),
+              selectedIcon: Icon(Icons.person_rounded, color: AppTheme.primary),
+              label: 'Akun',
+            ),
           ],
         ),
       ),
     );
   }
 
-  /// Dashboard Layanan Utama (Akses Menu Terbuka)
-  Widget _buildCheckedInView() {
-    final isInternal = _displayType == 'Internal';
+  // ===========================================================================
+  // TAB 0: BERANDA (GOJEK-STYLE MODERN SUPER APP LAYOUT)
+  // ===========================================================================
+  Widget _buildHomeTab(bool isInternal) {
     final isMobile = ResponsiveBreakpoints.isMobile(context);
-    final columns = ResponsiveBreakpoints.gridColumns(context, mobile: 2, tablet: 3, desktop: 4);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Welcome Banner matching CMS
-        Container(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          decoration: BoxDecoration(
-            gradient: AppTheme.bpkBannerGradient,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppTheme.gold.withValues(alpha: 0.3), width: 1.5),
-            boxShadow: const [
-              BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4)),
-            ],
-          ),
-          child: isMobile
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return CustomScrollView(
+      slivers: [
+        // Top Maroon Header + Floating Search Bar
+        SliverToBoxAdapter(
+          child: _buildGojekHeader(isMobile),
+        ),
+
+        // Main Content Body
+        SliverToBoxAdapter(
+          child: ResponsiveContainer(
+            maxWidth: 1040,
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 16 : 24,
+              vertical: 16,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. User Status / Membership Card (GoPay-style compact card)
+                _buildUserStatusCard(isInternal, isMobile),
+                const SizedBox(height: 22),
+
+                // 2. Section Title: Layanan Perpustakaan
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white24),
-                          ),
-                          child: const Icon(Icons.how_to_reg, color: Color(0xFFFDE68A), size: 24),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'DAFTAR HADIR TERVERIFIKASI',
-                                style: TextStyle(
-                                  color: Color(0xFFFDE68A),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.0,
-                                ),
-                              ),
-                              Text(
-                                'Selamat Datang, $_displayName!',
-                                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                'Kategori: $_displayType • Akses aktif',
-                                style: const TextStyle(color: Colors.white70, fontSize: 11),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => SurveyRatingScreen(onResetSession: _loadVisitorSession),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.star, color: Color(0xFFFDE68A), size: 16),
-                        label: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('Selesai & Keluar (Rating)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.redBrand,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                        ),
+                    Text(
+                      'Layanan Perpustakaan',
+                      style: TextStyle(
+                        fontSize: isMobile ? 16 : 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.onSurface,
                       ),
                     ),
-                  ],
-                )
-              : Row(
-                  children: [
                     Container(
-                      width: 54,
-                      height: 54,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white24),
+                        color: AppTheme.tertiaryContainer.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(Icons.how_to_reg, color: Color(0xFFFDE68A), size: 30),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'DAFTAR HADIR TERVERIFIKASI',
-                            style: TextStyle(
-                              color: Color(0xFFFDE68A),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Selamat Datang, $_displayName!',
-                            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Kategori: $_displayType • Anda sekarang dapat mengakses seluruh menu layanan di bawah ini.',
-                            style: const TextStyle(color: Colors.white70, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => SurveyRatingScreen(onResetSession: _loadVisitorSession),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.star, color: Color(0xFFFDE68A), size: 18),
-                      label: const Text('Selesai & Keluar (Rating)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.redBrand,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      child: Text(
+                        isInternal ? 'Akses Penuh Internal' : 'Akses Pengunjung',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.tertiary,
+                        ),
                       ),
                     ),
                   ],
                 ),
-        ),
-        const SizedBox(height: 24),
+                const SizedBox(height: 14),
 
-        // Section Title
-        Row(
-          children: [
-            Container(
-              width: 4,
-              height: 18,
-              decoration: BoxDecoration(
-                color: AppTheme.gold,
-                borderRadius: BorderRadius.circular(2),
-              ),
+                // 3. Gojek-style Quick Action Icon Grid (4 columns on mobile)
+                _buildQuickActionGrid(isInternal),
+                const SizedBox(height: 26),
+
+                // 4. Info & Highlight Carousel / Cards
+                Text(
+                  'Jelajahi & Informasi',
+                  style: TextStyle(
+                    fontSize: isMobile ? 16 : 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildHighlightSection(isMobile),
+                const SizedBox(height: 24),
+
+                // 5. Compact BPK Lampung Info Card
+                _buildCompactLocationCard(),
+                const SizedBox(height: 12),
+              ],
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.grid_view, color: AppTheme.gold, size: 20),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                'Layanan & Informasi Utama',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.dark),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // Service Grid with dynamic columns (Mobile: 2, Tablet: 3, Desktop: 4)
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final cards = [
-              // Card 1: Daftar Koleksi PDF
-              _buildResponsiveServiceCard(
-                title: 'Daftar Koleksi',
-                desc: 'Akses katalog buku fisik dan dokumen PDF digital BPK.',
-                icon: Icons.format_list_numbered,
-                btnText: 'Lihat Koleksi PDF',
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const KatalogKoleksiScreen()));
-                },
-              ),
-
-              // Card 2: Booking Buku (Internal BPK Only)
-              if (isInternal)
-                _buildResponsiveServiceCard(
-                  title: 'Booking Buku',
-                  desc: 'Pesan buku fisik mandiri. Maksimal 3 buku & batas 21 hari.',
-                  icon: Icons.menu_book,
-                  btnText: 'Buka Form Booking',
-                  onTap: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingBukuScreen()));
-                  },
-                ),
-
-              // Card 2a: Booking Saya / Riwayat Booking (Internal BPK Only)
-              if (isInternal)
-                _buildResponsiveServiceCard(
-                  title: 'Booking Saya',
-                  desc: 'Pantau daftar pengajuan, status booking, dan catatan pustakawan.',
-                  icon: Icons.bookmarks_rounded,
-                  btnText: 'Lihat Status Booking',
-                  onTap: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingSayaScreen()));
-                  },
-                ),
-
-              // Card 2b: Keamanan Wajah (Internal BPK Only)
-              if (isInternal)
-                _buildResponsiveServiceCard(
-                  title: 'Keamanan Wajah',
-                  desc: 'Daftarkan, perbarui, atau hapus login pengenalan wajah Anda.',
-                  icon: Icons.face_retouching_natural,
-                  btnText: 'Atur Login Wajah',
-                  onTap: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const FaceSecurityScreen()));
-                  },
-                ),
-
-              // Card 3: Jadwal Kunjungan
-              _buildResponsiveServiceCard(
-                title: 'Jadwal Kunjungan',
-                desc: 'Pelaporan & booking kunjungan fisik ruang baca guna efisiensi.',
-                icon: Icons.event_available,
-                btnText: 'Booking Slot',
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const JadwalKunjunganScreen()));
-                },
-              ),
-
-              // Card 3a: Kunjungan Saya (Internal & Eksternal)
-              _buildResponsiveServiceCard(
-                title: 'Kunjungan Saya',
-                desc: 'Pantau riwayat pengajuan kunjungan & status diterima atau ditolak admin.',
-                icon: Icons.fact_check_rounded,
-                btnText: 'Lihat Status Kunjungan',
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const KunjunganSayaScreen()));
-                },
-              ),
-
-              // Card 5: Perpustakaan Pusat
-              _buildResponsiveServiceCard(
-                title: 'Perpustakaan Pusat',
-                desc: 'Gerbang Literasi dan Pengetahuan BPK RI Pusat.',
-                icon: Icons.account_balance,
-                btnText: 'Kunjungi Web',
-                onTap: () {
-                  ApiService.trackCardClick('perpus_pusat');
-                  _launchExternalUrl('https://perpustakaan.bpk.go.id/index.php?menu=dl&action=taxonomy&node=353');
-                },
-              ),
-
-              // Card 6: E-Klipping
-              _buildResponsiveServiceCard(
-                title: 'E-Klipping',
-                desc: 'Kliping berita digital wilayah Lampung & isu nasional terkini.',
-                icon: Icons.newspaper,
-                btnText: 'Akses E-Klipping',
-                onTap: () {
-                  ApiService.trackCardClick('eklipping');
-                  _launchExternalUrl('https://perpustakaan.bpk.go.id/taxonomy/353');
-                },
-              ),
-
-              // Card 7: Video Profil
-              _buildResponsiveServiceCard(
-                title: 'Video Profil',
-                desc: 'Tonton video profil resmi & fasilitas Perpustakaan BPK Lampung.',
-                icon: Icons.ondemand_video,
-                btnText: 'Tonton Video',
-                onTap: () {
-                  ApiService.trackCardClick('video_profil');
-                  _showVideoDialog();
-                },
-              ),
-            ];
-
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: columns == 1
-                    ? 1.9
-                    : columns == 2
-                        ? 0.74
-                        : columns == 3
-                            ? 0.88
-                            : 0.98,
-              ),
-              itemCount: cards.length,
-              itemBuilder: (ctx, idx) => cards[idx],
-            );
-          },
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildResponsiveServiceCard({
-    required String title,
-    required String desc,
-    required IconData icon,
-    required String btnText,
-    required VoidCallback onTap,
-    bool isRatingCard = false,
-  }) {
-    final isMobile = ResponsiveBreakpoints.isMobile(context);
-
-    return HoverInteractiveCard(
-      onTap: onTap,
-      backgroundColor: isRatingCard ? const Color(0xFFFEF2F2) : Colors.white,
-      border: Border.all(
-        color: isRatingCard ? const Color(0xFFFCA5A5) : const Color(0xFFE5E7EB),
-        width: 1.2,
-      ),
-      padding: EdgeInsets.all(isMobile ? 12 : 16),
-      borderRadius: BorderRadius.circular(18),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            children: [
-              Container(
-                width: isMobile ? 44 : 52,
-                height: isMobile ? 44 : 52,
-                decoration: BoxDecoration(
-                  color: isRatingCard
-                      ? AppTheme.redBrand
-                      : AppTheme.gold.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: isRatingCard
-                      ? null
-                      : Border.all(color: AppTheme.gold.withValues(alpha: 0.3)),
-                ),
-                child: Icon(
-                  icon,
-                  color: isRatingCard ? Colors.white : AppTheme.gold,
-                  size: isMobile ? 22 : 24,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.dark),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                desc,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10.5, color: Color(0xFF6B7280), height: 1.3),
-              ),
-            ],
+  Widget _buildGojekHeader(bool isMobile) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Maroon Curved Top Background
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.only(
+            bottom: 36,
+            top: MediaQuery.paddingOf(context).top + 12,
           ),
-          SizedBox(
-            width: double.infinity,
-            height: 34,
-            child: ElevatedButton(
-              onPressed: onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isRatingCard ? AppTheme.redBrand : AppTheme.dark,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          decoration: const BoxDecoration(
+            gradient: AppTheme.bpkBannerGradient,
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
+          ),
+          child: ResponsiveContainer(
+            maxWidth: 1040,
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24, vertical: 4),
+            child: Row(
+              children: [
+                // BPK Logo inside clean white badge
+                Container(
+                  width: 40,
+                  height: 40,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: const [
+                      BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+                    ],
+                  ),
+                  child: Image.asset(
+                    'assets/images/bpk.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.account_balance, color: AppTheme.primary, size: 22),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'LION',
+                            style: AppTheme.headlineSerif(
+                              fontSize: isMobile ? 18 : 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.tertiaryFixed,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Perpustakaan',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: isMobile ? 15 : 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'BPK RI Perwakilan Provinsi Lampung',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                // Quick Exit / Rating Pill
+                InkWell(
+                  onTap: _openSurveyRating,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.star_rounded, color: AppTheme.tertiaryFixed, size: 16),
+                        SizedBox(width: 4),
+                        Text(
+                          'Rating',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Floating Gojek-style Search Bar overlapping bottom of header
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -22,
+          child: ResponsiveContainer(
+            maxWidth: 1040,
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
+            child: Material(
+              color: AppTheme.surfaceLowest,
+              elevation: 4,
+              shadowColor: Colors.black.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const KatalogKoleksiScreen()),
+                  );
+                },
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.surfaceHigh),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.search_rounded, color: AppTheme.primary, size: 22),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Cari koleksi buku fisik atau dokumen PDF...',
+                          style: TextStyle(
+                            color: AppTheme.onSurfaceVariant,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceLow,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Katalog',
+                          style: TextStyle(
+                            color: AppTheme.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUserStatusCard(bool isInternal, bool isMobile) {
+    return Container(
+      margin: const EdgeInsets.only(top: 18),
+      padding: EdgeInsets.all(isMobile ? 14 : 18),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceLowest,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.surfaceHigh),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Avatar
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              gradient: AppTheme.bpkBannerGradient,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Center(
+              child: Text(
+                _initials,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Name & Status
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Halo, $_displayName',
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                Row(
                   children: [
-                    Text(btnText, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward, size: 12),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: AppTheme.successGreen,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '$_displayType • Kehadiran Aktif',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppTheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
-              ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Quick Checkout / Rating pill
+          ElevatedButton.icon(
+            onPressed: _openSurveyRating,
+            icon: const Icon(Icons.logout_rounded, size: 15),
+            label: const Text('Selesai'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -655,114 +500,753 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildFooter() {
-    final isDesktop = ResponsiveBreakpoints.isDesktop(context);
+  Widget _buildQuickActionGrid(bool isInternal) {
+    final items = <_QuickMenuAction>[
+      _QuickMenuAction(
+        label: 'Daftar\nKoleksi',
+        icon: Icons.auto_stories_rounded,
+        iconColor: AppTheme.primary,
+        bgColor: const Color(0xFFFFECEA),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const KatalogKoleksiScreen()),
+        ),
+      ),
+      if (isInternal)
+        _QuickMenuAction(
+          label: 'Booking\nBuku',
+          icon: Icons.menu_book_rounded,
+          iconColor: const Color(0xFF735C00),
+          bgColor: const Color(0xFFFFF4D6),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const BookingBukuScreen()),
+          ),
+        ),
+      if (isInternal)
+        _QuickMenuAction(
+          label: 'Booking\nSaya',
+          icon: Icons.bookmarks_rounded,
+          iconColor: AppTheme.secondary,
+          bgColor: const Color(0xFFFDE8E6),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const BookingSayaScreen()),
+          ),
+        ),
+      _QuickMenuAction(
+        label: 'Jadwal\nKunjungan',
+        icon: Icons.event_available_rounded,
+        iconColor: const Color(0xFF047857),
+        bgColor: const Color(0xFFD1FAE5),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const JadwalKunjunganScreen()),
+        ),
+      ),
+      _QuickMenuAction(
+        label: 'Kunjungan\nSaya',
+        icon: Icons.fact_check_rounded,
+        iconColor: const Color(0xFF0369A1),
+        bgColor: const Color(0xFFE0F2FE),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const KunjunganSayaScreen()),
+        ),
+      ),
+      _QuickMenuAction(
+        label: 'Perpus\nPusat',
+        icon: Icons.account_balance_rounded,
+        iconColor: AppTheme.primaryContainer,
+        bgColor: const Color(0xFFFCE7E7),
+        onTap: () {
+          ApiService.trackCardClick('perpus_pusat');
+          _launchExternalUrl('https://perpustakaan.bpk.go.id/index.php?menu=dl&action=taxonomy&node=353');
+        },
+      ),
+      _QuickMenuAction(
+        label: 'E-Klipping\nBerita',
+        icon: Icons.newspaper_rounded,
+        iconColor: const Color(0xFFB45309),
+        bgColor: const Color(0xFFFEF3C7),
+        onTap: () {
+          ApiService.trackCardClick('eklipping');
+          _launchExternalUrl('https://perpustakaan.bpk.go.id/taxonomy/353');
+        },
+      ),
+      _QuickMenuAction(
+        label: 'Video\nProfil',
+        icon: Icons.ondemand_video_rounded,
+        iconColor: AppTheme.secondary,
+        bgColor: const Color(0xFFFFE4E6),
+        onTap: () {
+          ApiService.trackCardClick('video_profil');
+          VideoPlayerDialog.show(context);
+        },
+      ),
+    ];
 
     return Container(
-      width: double.infinity,
-      color: AppTheme.dark,
-      margin: const EdgeInsets.only(top: 36),
-      child: ResponsiveContainer(
-        maxWidth: 1200,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            isDesktop
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Kolom Kiri: Alamat
-                      const Expanded(
-                        flex: 3,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'BPK PERWAKILAN PROVINSI LAMPUNG',
-                              style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 0.5),
-                            ),
-                            SizedBox(height: 10),
-                            Text('Jl. Pangeran Emir M. Noor Nomor 11 B, Sumur Putri,', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                            Text('Teluk Betung Utara, Bandar Lampung, Provinsi Lampung 35215', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                          ],
-                        ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.surfaceHigh),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final cols = width < 600
+              ? 4
+              : width < 900
+                  ? 5
+                  : 6;
+
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 8,
+              childAspectRatio: 0.85,
+            ),
+            itemCount: items.length,
+            itemBuilder: (ctx, idx) => _buildGojekIconTile(items[idx]),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildGojekIconTile(_QuickMenuAction item) {
+    return InkWell(
+      onTap: item.onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: item.bgColor,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: item.iconColor.withValues(alpha: 0.14),
+                width: 1,
+              ),
+            ),
+            child: Icon(item.icon, color: item.iconColor, size: 26),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            item.label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.onSurface,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHighlightSection(bool isMobile) {
+    final cards = [
+      _HighlightBanner(
+        title: 'Katalog Buku & PDF Digital',
+        subtitle: 'Telusuri koleksi buku fisik & dokumen digital resmi BPK RI.',
+        badge: 'KOLEKSI',
+        gradient: AppTheme.bpkBannerGradient,
+        textColor: Colors.white,
+        badgeColor: AppTheme.tertiaryFixed,
+        badgeTextColor: AppTheme.onSurface,
+        icon: Icons.menu_book_rounded,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const KatalogKoleksiScreen()),
+        ),
+      ),
+      _HighlightBanner(
+        title: 'Video Profil Perpustakaan',
+        subtitle: 'Kenali fasilitas & layanan Ruang Baca BPK Perwakilan Lampung.',
+        badge: 'VIDEO',
+        gradient: AppTheme.goldAccentGradient,
+        textColor: Colors.white,
+        badgeColor: Colors.white,
+        badgeTextColor: AppTheme.tertiary,
+        icon: Icons.play_circle_fill_rounded,
+        onTap: () {
+          ApiService.trackCardClick('video_profil');
+          VideoPlayerDialog.show(context);
+        },
+      ),
+      _HighlightBanner(
+        title: 'Reservasi Ruang Baca',
+        subtitle: 'Ajukan jadwal kunjungan fisik agar lebih nyaman & teratur.',
+        badge: 'KUNJUNGAN',
+        gradient: const LinearGradient(
+          colors: [Color(0xFF313030), Color(0xFF5A413D)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        textColor: Colors.white,
+        badgeColor: AppTheme.tertiaryFixed,
+        badgeTextColor: AppTheme.onSurface,
+        icon: Icons.calendar_month_rounded,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const JadwalKunjunganScreen()),
+        ),
+      ),
+    ];
+
+    if (isMobile) {
+      return SizedBox(
+        height: 146,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: cards.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (ctx, idx) => SizedBox(
+            width: 276,
+            child: _buildHighlightCard(cards[idx]),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        for (int i = 0; i < cards.length; i++) ...[
+          Expanded(child: SizedBox(height: 150, child: _buildHighlightCard(cards[i]))),
+          if (i < cards.length - 1) const SizedBox(width: 14),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildHighlightCard(_HighlightBanner banner) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: banner.onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: banner.gradient,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 3)),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: banner.badgeColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      banner.badge,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: banner.badgeTextColor,
+                        letterSpacing: 0.6,
                       ),
-                      const SizedBox(width: 32),
-                      // Kolom Kanan: Kontak & Hotline
-                      Expanded(
-                        flex: 2,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'KONTAK & LAYANAN',
-                              style: TextStyle(color: AppTheme.gold, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                            ),
-                            const SizedBox(height: 8),
-                            InkWell(
-                              onTap: () => _launchExternalUrl('tel:0721474828'),
-                              child: const Text('Telp: (0721) 474828', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                            ),
-                            const SizedBox(height: 3),
-                            InkWell(
-                              onTap: () => _launchExternalUrl('mailto:humastu.lampung@bpk.go.id'),
-                              child: const Text('Email: humastu.lampung@bpk.go.id', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                            ),
-                            const SizedBox(height: 3),
-                            InkWell(
-                              onTap: () => _launchExternalUrl('https://lampung.bpk.go.id'),
-                              child: const Text('Website: lampung.bpk.go.id', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                            ),
-                            const SizedBox(height: 5),
-                            InkWell(
-                              onTap: () => _launchExternalUrl('https://wa.me/6281369694488'),
-                              child: const Text('Hotline: 081369694488', style: TextStyle(color: Color(0xFF22D3EE), fontSize: 12, fontWeight: FontWeight.bold)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'BPK PERWAKILAN PROVINSI LAMPUNG',
-                        style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text('Jl. Pangeran Emir M. Noor Nomor 11 B, Sumur Putri,', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      const Text('Teluk Betung Utara, Bandar Lampung, Provinsi Lampung 35215', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      const SizedBox(height: 8),
-                      InkWell(
-                        onTap: () => _launchExternalUrl('tel:0721474828'),
-                        child: const Text('Telp. (0721) 474828', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      ),
-                      const SizedBox(height: 3),
-                      InkWell(
-                        onTap: () => _launchExternalUrl('mailto:humastu.lampung@bpk.go.id'),
-                        child: const Text('Email: humastu.lampung@bpk.go.id', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      ),
-                      const SizedBox(height: 3),
-                      InkWell(
-                        onTap: () => _launchExternalUrl('https://lampung.bpk.go.id'),
-                        child: const Text('Website: lampung.bpk.go.id', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      ),
-                      const SizedBox(height: 4),
-                      InkWell(
-                        onTap: () => _launchExternalUrl('https://wa.me/6281369694488'),
-                        child: const Text('Hotline: 081369694488', style: TextStyle(color: Color(0xFF22D3EE), fontSize: 11, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
+                    ),
                   ),
-            const Divider(color: Colors.white24, height: 28),
-            const Text(
-              '© 2026 Badan Pemeriksa Keuangan Perwakilan Provinsi Lampung | Nazmi Mustafa . 23312213',
-              style: TextStyle(color: Colors.white38, fontSize: 11),
+                  Icon(banner.icon, color: Colors.white.withValues(alpha: 0.85), size: 22),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    banner.title,
+                    style: TextStyle(
+                      color: banner.textColor,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    banner.subtitle,
+                    style: TextStyle(
+                      color: banner.textColor.withValues(alpha: 0.85),
+                      fontSize: 11.5,
+                      height: 1.3,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactLocationCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.surfaceHigh),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppTheme.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.location_on_rounded, color: AppTheme.primary, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'BPK RI Perwakilan Provinsi Lampung',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'Jl. Pangeran Emir M. Noor No. 11 B, Sumur Putri, Teluk Betung Utara, Bandar Lampung',
+                  style: TextStyle(fontSize: 11.5, color: AppTheme.onSurfaceVariant, height: 1.35),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _buildMiniContactChip(
+                      icon: Icons.chat_rounded,
+                      label: 'Hotline WA',
+                      onTap: () => _launchExternalUrl('https://wa.me/6281369694488'),
+                    ),
+                    _buildMiniContactChip(
+                      icon: Icons.language_rounded,
+                      label: 'lampung.bpk.go.id',
+                      onTap: () => _launchExternalUrl('https://lampung.bpk.go.id'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniContactChip({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceLowest,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: AppTheme.primary),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.primary,
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // TAB 1: AKTIVITAS (BOOKING SAYA & KUNJUNGAN SAYA)
+  // ===========================================================================
+  Widget _buildActivityTab(bool isInternal) {
+    return SafeArea(
+      child: ResponsiveContainer(
+        maxWidth: 800,
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Aktivitas Saya',
+              style: AppTheme.headlineSerif(fontSize: 24, color: AppTheme.primary),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Pantau status peminjaman buku dan reservasi jadwal kunjungan ruang baca.',
+              style: TextStyle(fontSize: 13, color: AppTheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 20),
+            if (isInternal) ...[
+              _buildActivityActionCard(
+                title: 'Booking Saya',
+                subtitle: 'Lihat status pengajuan, catatan pustakawan, dan batas pengembalian buku.',
+                icon: Icons.bookmarks_rounded,
+                accentColor: AppTheme.primary,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BookingSayaScreen()),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildActivityActionCard(
+                title: 'Ajukan Booking Buku Baru',
+                subtitle: 'Pesan buku fisik secara mandiri (maksimal 3 buku, 21 hari).',
+                icon: Icons.menu_book_rounded,
+                accentColor: AppTheme.tertiary,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BookingBukuScreen()),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            _buildActivityActionCard(
+              title: 'Kunjungan Saya',
+              subtitle: 'Cek riwayat pengajuan kunjungan & status persetujuan admin.',
+              icon: Icons.fact_check_rounded,
+              accentColor: const Color(0xFF0369A1),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const KunjunganSayaScreen()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildActivityActionCard(
+              title: 'Buat Jadwal Kunjungan',
+              subtitle: 'Reservasi slot waktu kunjungan ruang baca Perpustakaan BPK Lampung.',
+              icon: Icons.event_available_rounded,
+              accentColor: AppTheme.successGreen,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const JadwalKunjunganScreen()),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActivityActionCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color accentColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: AppTheme.surfaceLowest,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.surfaceHigh),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: accentColor, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.onSurfaceVariant,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right_rounded, color: AppTheme.outline),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // TAB 2: AKUN & PENGATURAN
+  // ===========================================================================
+  Widget _buildAccountTab(bool isInternal) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: ResponsiveContainer(
+          maxWidth: 800,
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Akun & Layanan',
+                style: AppTheme.headlineSerif(fontSize: 24, color: AppTheme.primary),
+              ),
+              const SizedBox(height: 16),
+
+              // Profile Card
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.bpkBannerGradient,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Center(
+                        child: Text(
+                          _initials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _displayName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (_displayEmail.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              _displayEmail,
+                              style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.tertiaryFixed,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              'Pengguna $_displayType',
+                              style: const TextStyle(
+                                color: AppTheme.onSurface,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Menu List
+              Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceLowest,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppTheme.surfaceHigh),
+                ),
+                child: Column(
+                  children: [
+                    if (isInternal) ...[
+                      _buildAccountTile(
+                        icon: Icons.face_retouching_natural_rounded,
+                        title: 'Keamanan Wajah',
+                        subtitle: 'Atur login pengenalan wajah internal BPK',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const FaceSecurityScreen()),
+                        ),
+                      ),
+                      const Divider(height: 1, color: AppTheme.surfaceHigh),
+                    ],
+                    _buildAccountTile(
+                      icon: Icons.ondemand_video_rounded,
+                      title: 'Video Profil Perpustakaan',
+                      subtitle: 'Tonton video resmi Perpustakaan BPK Lampung',
+                      onTap: () {
+                        ApiService.trackCardClick('video_profil');
+                        VideoPlayerDialog.show(context);
+                      },
+                    ),
+                    const Divider(height: 1, color: AppTheme.surfaceHigh),
+                    _buildAccountTile(
+                      icon: Icons.phone_in_talk_rounded,
+                      title: 'Hotline WhatsApp',
+                      subtitle: '0813-6969-4488 (Layanan Informasi)',
+                      onTap: () => _launchExternalUrl('https://wa.me/6281369694488'),
+                    ),
+                    const Divider(height: 1, color: AppTheme.surfaceHigh),
+                    _buildAccountTile(
+                      icon: Icons.email_outlined,
+                      title: 'Email Resmi',
+                      subtitle: 'humastu.lampung@bpk.go.id',
+                      onTap: () => _launchExternalUrl('mailto:humastu.lampung@bpk.go.id'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Logout / Rating CTA
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _openSurveyRating,
+                  icon: const Icon(Icons.star_rounded, color: AppTheme.tertiaryFixed),
+                  label: const Text('Selesai, Beri Rating & Keluar'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Center(
+                child: Text(
+                  '© 2026 BPK Perwakilan Provinsi Lampung • LION Portal',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: AppTheme.outline),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceLow,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: AppTheme.primary, size: 20),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.onSurface),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(fontSize: 11.5, color: AppTheme.onSurfaceVariant),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.outline),
+    );
+  }
+
+  void _openSurveyRating() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SurveyRatingScreen(onResetSession: _loadVisitorSession),
       ),
     );
   }
@@ -783,14 +1267,50 @@ class _HomeScreenState extends State<HomeScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Tidak dapat membuka tautan: $url'),
-            backgroundColor: AppTheme.redBrand,
+            backgroundColor: AppTheme.error,
           ),
         );
       }
     }
   }
+}
 
-  void _showVideoDialog() {
-    VideoPlayerDialog.show(context);
-  }
+class _QuickMenuAction {
+  final String label;
+  final IconData icon;
+  final Color iconColor;
+  final Color bgColor;
+  final VoidCallback onTap;
+
+  const _QuickMenuAction({
+    required this.label,
+    required this.icon,
+    required this.iconColor,
+    required this.bgColor,
+    required this.onTap,
+  });
+}
+
+class _HighlightBanner {
+  final String title;
+  final String subtitle;
+  final String badge;
+  final LinearGradient gradient;
+  final Color textColor;
+  final Color badgeColor;
+  final Color badgeTextColor;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _HighlightBanner({
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.gradient,
+    required this.textColor,
+    required this.badgeColor,
+    required this.badgeTextColor,
+    required this.icon,
+    required this.onTap,
+  });
 }

@@ -116,42 +116,18 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Top Nav Back Button
-            ResponsiveContainer(
-              padding: const EdgeInsets.only(top: 16, left: 16, right: 16),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, size: 16, color: Color(0xFF6B7280)),
-                  label: const Text(
-                    'Kembali ke Beranda',
-                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 13, fontWeight: FontWeight.bold),
-                  ),
-                  style: TextButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: const BorderSide(color: Color(0xFFE5E7EB)),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
             // Main Full Width Card
             ResponsiveContainer(
               maxWidth: 1200,
               padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24, vertical: 16),
               child: Container(
-                padding: EdgeInsets.all(isMobile ? 14 : 28),
+                padding: EdgeInsets.all(isMobile ? 14 : 24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.surfaceLowest,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                  border: Border.all(color: AppTheme.surfaceHigh),
                   boxShadow: const [
-                    BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4)),
+                    BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
                   ],
                 ),
                 child: Column(
@@ -205,7 +181,7 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(vertical: 9),
                                 decoration: BoxDecoration(
-                                  color: _activeTabIndex == 0 ? AppTheme.dark : Colors.transparent,
+                                  color: _activeTabIndex == 0 ? AppTheme.primary : Colors.transparent,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: FittedBox(
@@ -213,14 +189,14 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.book, size: 15, color: _activeTabIndex == 0 ? AppTheme.gold : const Color(0xFF6B7280)),
+                                      Icon(Icons.book, size: 15, color: _activeTabIndex == 0 ? AppTheme.tertiaryFixed : AppTheme.onSurfaceVariant),
                                       const SizedBox(width: 6),
                                       Text(
                                         'Katalog Buku Fisik',
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.bold,
-                                          color: _activeTabIndex == 0 ? Colors.white : const Color(0xFF6B7280),
+                                          color: _activeTabIndex == 0 ? Colors.white : AppTheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ],
@@ -236,7 +212,7 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(vertical: 9),
                                 decoration: BoxDecoration(
-                                  color: _activeTabIndex == 1 ? AppTheme.dark : Colors.transparent,
+                                  color: _activeTabIndex == 1 ? AppTheme.primary : Colors.transparent,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: FittedBox(
@@ -244,7 +220,7 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.picture_as_pdf, size: 15, color: _activeTabIndex == 1 ? AppTheme.redBrand : const Color(0xFF6B7280)),
+                                      Icon(Icons.picture_as_pdf, size: 15, color: _activeTabIndex == 1 ? AppTheme.tertiaryFixed : AppTheme.onSurfaceVariant),
                                       const SizedBox(width: 6),
                                       Text(
                                         'Koleksi PDF Digital',

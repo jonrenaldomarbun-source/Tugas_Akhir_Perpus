@@ -61,7 +61,7 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
         title: const Text('Booking Saya'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: 12),
             child: TextButton.icon(
               onPressed: () {
                 Navigator.push(
@@ -69,10 +69,16 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
                   MaterialPageRoute(builder: (_) => const BookingBukuScreen()),
                 ).then((_) => _loadBookings());
               },
-              icon: const Icon(Icons.add_circle_outline, size: 18, color: Colors.white),
+              style: TextButton.styleFrom(
+                backgroundColor: AppTheme.primary.withValues(alpha: 0.08),
+                foregroundColor: AppTheme.primary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              ),
+              icon: const Icon(Icons.add_circle_outline, size: 17, color: AppTheme.primary),
               label: Text(
                 isMobile ? 'Booking' : 'Ajukan Booking',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ),
           ),
@@ -87,16 +93,6 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top back link
-                TextButton.icon(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, size: 16, color: Color(0xFF6B7280)),
-                  label: const Text(
-                    'Kembali ke Beranda',
-                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 13, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const SizedBox(height: 8),
 
                 // Header Card
                 Container(
