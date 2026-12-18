@@ -42,14 +42,14 @@ export function renderBookRows(items) {
     const num = idx + 1;
     const catName = book.category ? book.category.name : 'Audit Keuangan';
     const coverSrc = book.cover_url || '/assets/images/default-book.png';
-    const editionText = book.edition || 'Cetakan ke-1';
     const publisherText = book.publisher || 'BPK RI Lampung';
-    const isbnText = book.isbn || '-';
+    const yearText = book.publish_year || '-';
+    const bmnText = book.bmn_code || '-';
     const ddcText = book.ddc_code || '-';
 
     const stockBadge = book.stock_available > 0
       ? `<span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs inline-flex items-center">${book.stock_available} Tersedia</span>`
-      : `<span class="px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs inline-flex items-center">0 Tersedia</span>`;
+      : `<span class="px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs inline-flex items-center">Habis</span>`;
 
     return `
       <tr data-id="${book.id}" class="hover:bg-gray-50/70 transition-colors">
@@ -64,15 +64,15 @@ export function renderBookRows(items) {
           </div>
         </td>
         <td class="py-4 px-4 text-center">
-          <span class="px-3 py-1 rounded-md bg-gray-100 text-gray-800 font-mono text-xs font-semibold">${escapeHtml(ddcText)}</span>
+          <span class="px-3 py-1 rounded-md bg-gray-100 text-gray-800 font-mono text-xs font-semibold">${escapeHtml(bmnText)}</span>
+          <div class="text-[11px] text-gray-500 font-mono mt-1">${escapeHtml(ddcText)}</div>
         </td>
         <td class="py-4 px-4">
-          <div class="text-xs"><strong class="text-gray-900 font-bold">Ed:</strong> ${escapeHtml(editionText)}</div>
-          <div class="text-xs text-gray-500 mt-0.5">${escapeHtml(publisherText)}</div>
+          <div class="text-xs font-semibold text-gray-900">${escapeHtml(publisherText)}</div>
+          <div class="text-xs text-gray-500 mt-0.5">Tahun: ${escapeHtml(yearText)}</div>
         </td>
         <td class="py-4 px-4">
           <div class="text-xs font-bold text-amber-800">${escapeHtml(catName)}</div>
-          <div class="text-[11px] text-gray-400 font-mono mt-0.5">ISBN: ${escapeHtml(isbnText)}</div>
         </td>
         <td class="py-4 px-4 text-center">
           ${stockBadge}
@@ -117,6 +117,7 @@ export function openEditBookModal(bookId) {
   if (!book) return;
 
   document.getElementById('editBookTitle').value = book.title || '';
+  document.getElementById('editBookBmn').value = book.bmn_code || '';
   document.getElementById('editBookDdc').value = book.ddc_code || '';
   document.getElementById('editBookAuthor').value = book.author || '';
 
@@ -130,13 +131,9 @@ export function openEditBookModal(bookId) {
     else catSelect.value = 'Keuangan';
   }
 
-  document.getElementById('editBookStock').value = book.stock_total || book.stock_available || 1;
-  document.getElementById('editBookEdition').value = book.edition || 'Cetakan ke-1';
+  document.getElementById('editBookStock').value = book.stock_total ?? book.stock_available ?? 1;
   document.getElementById('editBookPublisher').value = book.publisher || '';
-  document.getElementById('editBookIsbn').value = book.isbn || '';
-  document.getElementById('editBookLanguage').value = book.language || 'Indonesia';
   document.getElementById('editBookYear').value = book.publish_year || '2026';
-  document.getElementById('editBookDesc').value = book.physical_desc || '250 Halaman ; 24 cm.';
   document.getElementById('editBookCoverUrl').value = book.cover_url || '';
 
   const fileInput = document.getElementById('editBookCoverFile');
@@ -169,16 +166,14 @@ export async function saveEditedBook() {
   if (!state.currentEditingBookId) return;
 
   const title = document.getElementById('editBookTitle').value.trim();
+  const bmn = document.getElementById('editBookBmn').value.trim();
   const ddc = document.getElementById('editBookDdc').value.trim();
   const author = document.getElementById('editBookAuthor').value.trim();
   const categoryName = document.getElementById('editBookCategory').value;
-  const stock = parseInt(document.getElementById('editBookStock').value, 10) || 1;
-  const edition = document.getElementById('editBookEdition').value.trim();
+  const stockVal = parseInt(document.getElementById('editBookStock').value, 10);
+  const stock = Number.isNaN(stockVal) ? 0 : Math.max(0, stockVal);
   const publisher = document.getElementById('editBookPublisher').value.trim();
-  const isbn = document.getElementById('editBookIsbn').value.trim();
-  const language = document.getElementById('editBookLanguage').value.trim();
   const year = document.getElementById('editBookYear').value.trim();
-  const desc = document.getElementById('editBookDesc').value.trim();
   const coverUrl = await uploadBookCoverIfSelected('editBookCoverFile', document.getElementById('editBookCoverUrl').value);
 
   const editingBook = state.cachedBooks.find((b) => b.id === state.currentEditingBookId);
@@ -192,17 +187,14 @@ export async function saveEditedBook() {
       method: 'PUT',
       body: {
         title,
+        bmn_code: bmn,
         ddc_code: ddc,
         author,
         category_name: categoryName,
         stock_total: stock,
         stock_available: newAvailable,
-        edition,
         publisher,
-        isbn,
-        language,
         publish_year: year,
-        physical_desc: desc,
         cover_url: coverUrl,
       },
     });
@@ -228,16 +220,13 @@ export function openAddBookModal() {
 
 export async function submitNewBook() {
   const title = document.getElementById('addBookTitle').value.trim();
+  const bmn = document.getElementById('addBookBmn').value.trim();
   const ddc = document.getElementById('addBookDdc').value.trim();
   const author = document.getElementById('addBookAuthor').value.trim();
   const categoryName = document.getElementById('addBookCategory').value;
   const stock = parseInt(document.getElementById('addBookStock').value, 10) || 1;
-  const edition = document.getElementById('addBookEdition').value.trim();
   const publisher = document.getElementById('addBookPublisher').value.trim();
-  const isbn = document.getElementById('addBookIsbn').value.trim();
-  const language = document.getElementById('addBookLanguage').value.trim();
   const year = document.getElementById('addBookYear').value.trim();
-  const desc = document.getElementById('addBookDesc').value.trim();
   const coverUrl = await uploadBookCoverIfSelected('addBookCoverFile', '/assets/images/default-book.png');
 
   try {
@@ -245,17 +234,14 @@ export async function submitNewBook() {
       method: 'POST',
       body: {
         title,
+        bmn_code: bmn,
         ddc_code: ddc,
         author,
         category_name: categoryName,
         stock_total: stock,
         stock_available: stock,
-        edition,
         publisher,
-        isbn,
-        language,
         publish_year: year,
-        physical_desc: desc,
         cover_url: coverUrl,
       },
     });
@@ -284,9 +270,10 @@ export function deleteBookRow(bookId) {
   if (titleEl) titleEl.textContent = book ? book.title : `Buku #${bookId}`;
   if (metaEl) {
     const author = book?.author || '-';
+    const bmn = book?.bmn_code || '-';
     const ddc = book?.ddc_code || '-';
     const stock = book?.stock_available ?? 0;
-    metaEl.textContent = `Pengarang: ${author} • Call Number: ${ddc} • Stok Tersedia: ${stock}`;
+    metaEl.textContent = `Pengarang: ${author} • Kode Buku: ${bmn} • No Klasifikasi: ${ddc} • Stok Tersedia: ${stock}`;
   }
 
   toggleModal('modalHapusBuku', true);

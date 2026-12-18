@@ -9,9 +9,11 @@ import (
 	"strings"
 
 	"CMS/config"
+	"CMS/database/seeder"
 	"CMS/internal/model"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type BookHandler struct{}
@@ -345,6 +347,38 @@ func (h *BookHandler) UploadCover(c *gin.Context) {
 		"status":    "success",
 		"message":   "Cover berhasil diunggah",
 		"cover_url": dataURL,
+	})
+}
+
+// SyncDefaultCatalog mengganti katalog buku lama dengan 30 buku resmi dari daftar koleksi BPK (stok 3 per buku).
+func (h *BookHandler) SyncDefaultCatalog(c *gin.Context) {
+	var insertedCount int
+	err := config.DB.Transaction(func(tx *gorm.DB) error {
+		// Soft-delete buku lama agar riwayat peminjaman tetap aman tanpa melanggar foreign key
+		if err := tx.Where("deleted_at IS NULL").Delete(&model.Book{}).Error; err != nil {
+			return err
+		}
+		books := seeder.BuildDefaultBooks(tx)
+		for _, b := range books {
+			if err := tx.Create(&b).Error; err != nil {
+				return err
+			}
+			insertedCount++
+		}
+		return nil
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal memperbarui katalog buku: " + err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Katalog buku berhasil diganti dengan 30 buku resmi (stok 3 per buku).",
+		"count":   insertedCount,
 	})
 }
 

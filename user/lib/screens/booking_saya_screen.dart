@@ -542,7 +542,7 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
                   const SizedBox(height: 16),
                   _buildDetailRow('Kode Booking', item.bookingCode),
                   _buildDetailRow('Nomor Resi', item.receiptNumber),
-                  _buildDetailRow('Kode / Call Number', item.bookCode),
+                  _buildDetailRow('Kode Buku', item.bookCode),
                   _buildDetailRow('Nama Pemustaka', item.borrowerName),
                   _buildDetailRow('Tanggal Pengajuan / Pinjam', dateFmt.format(item.borrowDate)),
                   _buildDetailRow('Jatuh Tempo Kembali', dateFmt.format(item.dueDate)),

@@ -290,6 +290,7 @@ func SetupRouter() *gin.Engine {
 				books.PUT("/:id", bookHandler.Update)
 				books.DELETE("/:id", bookHandler.Delete)
 				books.POST("/upload-cover", bookHandler.UploadCover)
+				books.POST("/sync-default", bookHandler.SyncDefaultCatalog)
 			}
 
 			// Modul 6: Manajemen Repositori PDF Digital & Publikasi SIKD

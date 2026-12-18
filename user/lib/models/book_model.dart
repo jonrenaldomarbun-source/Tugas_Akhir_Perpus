@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 class BookModel {
   final int id;
   final String bookNumber;
+  final String? ddcCode;
   final String title;
   final String? author;
   final String? category;
@@ -21,6 +22,7 @@ class BookModel {
   BookModel({
     required this.id,
     required this.bookNumber,
+    this.ddcCode,
     required this.title,
     this.author,
     this.category,
@@ -73,6 +75,7 @@ class BookModel {
     return BookModel(
       id: json['id'] is int ? json['id'] : int.tryParse('${json['id']}') ?? 0,
       bookNumber: bookNum,
+      ddcCode: (ddc != null && ddc.isNotEmpty) ? ddc : null,
       title: json['title'] ?? json['judul_buku'] ?? 'Untitled',
       author: json['author'] ?? json['pengarang'],
       category: catName,

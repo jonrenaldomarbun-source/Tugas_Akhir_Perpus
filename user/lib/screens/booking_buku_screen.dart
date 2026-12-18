@@ -547,7 +547,7 @@ class _BookingBukuScreenState extends State<BookingBukuScreen> {
                     children: [
                       TextFormField(
                         controller: _noBukuCtrl,
-                        decoration: const InputDecoration(labelText: 'NO BUKU / CALL NUMBER *', hintText: 'Contoh: 305.23 HAI a'),
+                        decoration: const InputDecoration(labelText: 'KODE BUKU *', hintText: 'Contoh: 0001'),
                         validator: (v) => v == null || v.trim().isEmpty ? 'No Buku wajib diisi' : null,
                       ),
                       const SizedBox(height: 14),
@@ -563,7 +563,7 @@ class _BookingBukuScreenState extends State<BookingBukuScreen> {
                       Expanded(
                         child: TextFormField(
                           controller: _noBukuCtrl,
-                          decoration: const InputDecoration(labelText: 'NO BUKU / CALL NUMBER *', hintText: 'Contoh: 305.23 HAI a'),
+                          decoration: const InputDecoration(labelText: 'KODE BUKU *', hintText: 'Contoh: 0001'),
                           validator: (v) => v == null || v.trim().isEmpty ? 'No Buku wajib diisi' : null,
                         ),
                       ),

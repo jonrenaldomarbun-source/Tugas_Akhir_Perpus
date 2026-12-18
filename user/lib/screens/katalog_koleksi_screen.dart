@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/book_model.dart';
@@ -403,17 +404,17 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Max card width: Mobile ~160px (2 cols), Tablet ~175px (3-4 cols), Desktop ~185px (5-7 cols)
-        final double maxExtent = isMobile ? 160 : (isTablet ? 175 : 185);
-        final double aspectRatio = isMobile ? 0.49 : 0.53;
+        // Max card width: Mobile ~185px (2 cols), Tablet ~190px (3-4 cols), Desktop ~195px (5-6 cols)
+        final double maxExtent = isMobile ? 185 : (isTablet ? 190 : 195);
+        final double aspectRatio = isMobile ? 0.46 : 0.51;
 
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: maxExtent,
-            mainAxisSpacing: 14,
-            crossAxisSpacing: 14,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
             childAspectRatio: aspectRatio,
           ),
           itemCount: _books.length,
@@ -426,9 +427,48 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
     );
   }
 
+  Widget _buildCoverImage(String? coverImage) {
+    if (coverImage == null || coverImage.isEmpty) {
+      return _buildNoCoverWidget();
+    }
+    if (coverImage.startsWith('data:image')) {
+      final commaIdx = coverImage.indexOf(',');
+      if (commaIdx != -1) {
+        try {
+          final bytes = base64Decode(coverImage.substring(commaIdx + 1));
+          return Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => _buildNoCoverWidget(),
+          );
+        } catch (_) {
+          return _buildNoCoverWidget();
+        }
+      }
+    }
+    return Image.network(
+      coverImage,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => _buildNoCoverWidget(),
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return Container(
+          color: const Color(0xFFF3F4F6),
+          child: const Center(
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.gold),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildBookCard(BookModel book) {
     final isInternal = _visitor?.type == 'Internal';
-    final isAvailable = book.status == 'Tersedia';
+    final isAvailable = book.stock > 0;
 
     return Container(
       decoration: BoxDecoration(
@@ -455,26 +495,7 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  book.coverImage != null && book.coverImage!.isNotEmpty
-                      ? Image.network(
-                          book.coverImage!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => _buildNoCoverWidget(),
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return Container(
-                              color: const Color(0xFFF3F4F6),
-                              child: const Center(
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.gold),
-                                ),
-                              ),
-                            );
-                          },
-                        )
-                      : _buildNoCoverWidget(),
+                  _buildCoverImage(book.coverImage),
 
                   // Subjek / Kategori Badge (Top Left)
                   if ((book.subject ?? book.category) != null && (book.subject ?? book.category)!.isNotEmpty)
@@ -523,10 +544,10 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                         boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 2)],
                       ),
                       child: Text(
-                        isAvailable ? 'Tersedia' : 'Dipinjam',
+                        isAvailable ? 'Tersedia' : 'Habis',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 8,
+                          fontSize: 8.5,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -537,10 +558,10 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
             ),
           ),
 
-          // 2. Info Details & Buttons (Kompak & Bersih)
+          // 2. Info Details & Buttons (Rapi & Tidak Dempet)
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -552,24 +573,24 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                       Text(
                         book.title,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                          color: Color(0xFF111827),
-                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                          color: AppTheme.onSurface,
+                          height: 1.2,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       // Author
                       Row(
                         children: [
-                          const Icon(Icons.person_outline, size: 11, color: Color(0xFF9CA3AF)),
-                          const SizedBox(width: 3),
+                          const Icon(Icons.person_outline, size: 12, color: AppTheme.outline),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               book.author ?? '—',
-                              style: const TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
+                              style: const TextStyle(fontSize: 10.5, color: AppTheme.onSurfaceVariant),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -577,21 +598,21 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                         ],
                       ),
                       if (book.bookNumber.isNotEmpty) ...[
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 5),
                         // Book Number Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF3F4F6),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                            color: AppTheme.surfaceLow,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(color: AppTheme.surfaceContainer),
                           ),
                           child: Text(
-                            'No: ${book.bookNumber}',
+                            'Kode: ${book.bookNumber}',
                             style: const TextStyle(
-                              fontSize: 9,
+                              fontSize: 9.5,
                               fontFamily: 'monospace',
-                              color: Color(0xFF4B5563),
+                              color: AppTheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -602,48 +623,57 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                   ),
 
                   // Action Buttons:
-                  // If Internal: Detail + Pinjam
+                  // If Internal: Detail + Pinjam (spaced cleanly)
                   // If Eksternal: Full-Width Detail Button
                   if (isInternal)
                     Row(
                       children: [
                         Expanded(
                           child: SizedBox(
-                            height: 28,
-                            child: ElevatedButton.icon(
+                            height: 32,
+                            child: OutlinedButton(
                               onPressed: () => _showBookDetailModal(book),
-                              icon: const Icon(Icons.info_outline, size: 11, color: Color(0xFF374151)),
-                              label: const Text('Detail', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF374151))),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFF3F4F6),
-                                elevation: 0,
-                                padding: EdgeInsets.zero,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                  side: const BorderSide(color: Color(0xFFE5E7EB)),
-                                ),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppTheme.surfaceLow,
+                                foregroundColor: AppTheme.onSurface,
+                                side: const BorderSide(color: AppTheme.surfaceContainer),
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                              ),
+                              child: const Text(
+                                'Detail',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                maxLines: 1,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: SizedBox(
-                            height: 28,
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => BookingBukuScreen(initialBook: book)),
-                                );
-                              },
-                              icon: const Icon(Icons.front_hand, size: 10, color: AppTheme.gold),
-                              label: const Text('Pinjam', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                            height: 32,
+                            child: ElevatedButton(
+                              onPressed: isAvailable
+                                  ? () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(builder: (_) => BookingBukuScreen(initialBook: book)),
+                                      );
+                                    }
+                                  : null,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.dark,
+                                backgroundColor: AppTheme.primary,
+                                disabledBackgroundColor: const Color(0xFFE5E7EB),
+                                disabledForegroundColor: const Color(0xFF9CA3AF),
+                                foregroundColor: Colors.white,
                                 elevation: 0,
-                                padding: EdgeInsets.zero,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                              ),
+                              child: Text(
+                                isAvailable ? 'Pinjam' : 'Habis',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                maxLines: 1,
                               ),
                             ),
                           ),
@@ -654,26 +684,23 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                     // Eksternal / Tamu -> FULL-WIDTH DETAIL BUTTON
                     SizedBox(
                       width: double.infinity,
-                      height: 30,
-                      child: ElevatedButton.icon(
+                      height: 34,
+                      child: OutlinedButton.icon(
                         onPressed: () => _showBookDetailModal(book),
-                        icon: const Icon(Icons.info_outline, size: 12, color: Color(0xFF1E293B)),
+                        icon: const Icon(Icons.info_outline, size: 14, color: AppTheme.primary),
                         label: const Text(
                           'Lihat Detail',
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E293B),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.primary,
                           ),
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF3F4F6),
-                          elevation: 0,
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
-                            side: const BorderSide(color: Color(0xFFE5E7EB)),
-                          ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: AppTheme.surfaceLow,
+                          side: const BorderSide(color: AppTheme.surfaceContainer),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                         ),
                       ),
                     ),
@@ -993,17 +1020,24 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                       if (isInternal) ...[
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => BookingBukuScreen(initialBook: book)),
-                              );
-                            },
+                            onPressed: book.stock > 0
+                                ? () {
+                                    Navigator.pop(ctx);
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (_) => BookingBukuScreen(initialBook: book)),
+                                    );
+                                  }
+                                : null,
                             icon: const Icon(Icons.front_hand, size: 14, color: AppTheme.gold),
-                            label: const Text('Pinjam Buku Ini', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                            label: Text(
+                              book.stock > 0 ? 'Pinjam Buku Ini' : 'Stok Habis',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.dark,
+                              disabledBackgroundColor: const Color(0xFFE5E7EB),
+                              disabledForegroundColor: const Color(0xFF9CA3AF),
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1048,18 +1082,13 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2))],
       ),
       clipBehavior: Clip.antiAlias,
-      child: book.coverImage != null && book.coverImage!.isNotEmpty
-          ? Image.network(
-              book.coverImage!,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => _buildNoCoverWidget(),
-            )
-          : _buildNoCoverWidget(),
+      child: _buildCoverImage(book.coverImage),
     );
   }
 
   Widget _buildModalBookDetails(BookModel book) {
     final subj = book.subject ?? book.category ?? 'Umum';
+    final isAvailable = book.stock > 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1073,29 +1102,51 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
           style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
         ),
         const SizedBox(height: 8),
-        // Subjek badge
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEF2F2),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFFECACA)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.tag, size: 10, color: AppTheme.redBrand),
-              const SizedBox(width: 3),
-              Text(
-                subj,
-                style: const TextStyle(fontSize: 10, color: AppTheme.redBrand, fontWeight: FontWeight.bold),
+        // Subjek & Status Stok badges
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFECACA)),
               ),
-            ],
-          ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.tag, size: 10, color: AppTheme.redBrand),
+                  const SizedBox(width: 3),
+                  Text(
+                    subj,
+                    style: const TextStyle(fontSize: 10, color: AppTheme.redBrand, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: isAvailable ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: isAvailable ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA)),
+              ),
+              child: Text(
+                isAvailable ? 'Tersedia (${book.stock})' : 'Habis',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isAvailable ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
 
-        // Metadata Table
+        // Metadata Table sesuai PDF Koleksi Buku
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -1105,13 +1156,17 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              _buildTableRow('Edisi', book.edition ?? '—', isFirst: true),
-              _buildTableRow('Penerbit', book.publisher ?? '—'),
-              _buildTableRow('Deskripsi Fisik', book.physicalDescription ?? book.description ?? '—'),
-              _buildTableRow('ISBN', book.isbn ?? '—', isMono: true),
-              _buildTableRow('Subjek', subj),
-              _buildTableRow('Bahasa', book.language ?? 'Indonesia'),
-              _buildTableRow('Call Number', book.bookNumber, isMono: true, isLast: true),
+              _buildTableRow('Kode Buku', book.bookNumber, isFirst: true, isMono: true),
+              _buildTableRow('Judul Buku', book.title),
+              _buildTableRow('Pengarang', (book.author != null && book.author!.isNotEmpty) ? book.author! : '—'),
+              _buildTableRow('No Klasifikasi', (book.ddcCode != null && book.ddcCode!.isNotEmpty) ? book.ddcCode! : '—', isMono: true),
+              _buildTableRow('Penerbit', (book.publisher != null && book.publisher!.isNotEmpty) ? book.publisher! : '—'),
+              _buildTableRow('Tahun Terbit', (book.bookYear != null && book.bookYear!.isNotEmpty) ? book.bookYear! : '—'),
+              _buildTableRow(
+                'Buku Tersedia',
+                isAvailable ? '${book.stock} Buku (Tersedia)' : 'Habis (0)',
+                isLast: true,
+              ),
             ],
           ),
         ),

@@ -28,15 +28,15 @@
           <input id="editBookTitle" required placeholder="Algoritma" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 font-medium">
         </div>
 
-        <!-- 2. CALL NUMBER / NO BUKU & PENGARANG -->
+        <!-- 2. KODE BUKU & PENGARANG -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">CALL NUMBER / NO BUKU</label>
-            <input id="editBookDdc" required placeholder="234" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">KODE BUKU</label>
+            <input id="editBookBmn" required placeholder="0001" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
           </div>
           <div>
             <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENGARANG</label>
-            <input id="editBookAuthor" required placeholder="gaikat" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+            <input id="editBookAuthor" required placeholder="Nama Pengarang" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
           </div>
         </div>
 
@@ -66,40 +66,22 @@
           </div>
         </div>
 
-        <!-- 4. EDISI & PENERBIT & TAHUN -->
+        <!-- 4. NO KLASIFIKASI & PENERBIT -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">EDISI</label>
-            <input id="editBookEdition" placeholder="wowo" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">NO KLASIFIKASI</label>
+            <input id="editBookDdc" placeholder="658.401 RAN a" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
           </div>
           <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENERBIT &amp; TAHUN</label>
-            <input id="editBookPublisher" placeholder="sbs" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENERBIT</label>
+            <input id="editBookPublisher" placeholder="Gramedia Pustaka Utama" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
           </div>
         </div>
 
-        <!-- 5. ISBN & BAHASA -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">ISBN</label>
-            <input id="editBookIsbn" placeholder="sfb" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">BAHASA</label>
-            <input id="editBookLanguage" placeholder="Indonesia" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
-        </div>
-
-        <!-- 6. TAHUN TERBIT & DESKRIPSI FISIK BUKU -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">TAHUN TERBIT</label>
-            <input id="editBookYear" placeholder="2023" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">DESKRIPSI FISIK BUKU</label>
-            <input id="editBookDesc" placeholder="250 Halaman ; 24 cm." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
+        <!-- 5. TAHUN TERBIT -->
+        <div>
+          <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">TAHUN TERBIT</label>
+          <input id="editBookYear" placeholder="2023" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
         </div>
 
         <!-- 7. GANTI COVER SAMPUL (OPSIONAL) -->
@@ -153,8 +135,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">CALL NUMBER / NO BUKU <span class="text-rose-500">*</span></label>
-            <input id="addBookDdc" required placeholder="657.45 KEU t" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">KODE BUKU <span class="text-rose-500">*</span></label>
+            <input id="addBookBmn" required placeholder="0001" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
           </div>
           <div>
             <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENGARANG <span class="text-rose-500">*</span></label>
@@ -189,35 +171,18 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">EDISI</label>
-            <input id="addBookEdition" placeholder="Cetakan ke-1" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">NO KLASIFIKASI</label>
+            <input id="addBookDdc" placeholder="657.45 KEU t" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
           </div>
           <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENERBIT &amp; TAHUN</label>
+            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">PENERBIT</label>
             <input id="addBookPublisher" placeholder="Salemba Empat" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">ISBN</label>
-            <input id="addBookIsbn" placeholder="978-602-..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-mono focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">BAHASA</label>
-            <input id="addBookLanguage" value="Indonesia" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">TAHUN TERBIT</label>
-            <input id="addBookYear" value="2026" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
-          <div>
-            <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">DESKRIPSI FISIK BUKU</label>
-            <input id="addBookDesc" placeholder="300 Halaman ; 24 cm." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
-          </div>
+        <div>
+          <label class="font-bold uppercase tracking-wider text-gray-700 block mb-1">TAHUN TERBIT</label>
+          <input id="addBookYear" value="2026" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900">
         </div>
 
         <div>
