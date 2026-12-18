@@ -543,74 +543,161 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final isInternal = _userType == 'internal';
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Scaffold(
-      backgroundColor: AppTheme.bodyStart,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Header Logo BPK (kiri atas) & LION (tengah)
-                  Row(
+      backgroundColor: AppTheme.surface,
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // Banner Maroon Melengkung (serasi dengan Beranda)
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(20, topInset + 18, 20, 54),
+              decoration: const BoxDecoration(
+                gradient: AppTheme.bpkBannerGradient,
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
                     children: [
-                      Image.asset(
-                        'assets/images/bpk.png',
-                        height: 40,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.account_balance, color: AppTheme.gold, size: 36),
+                      // Baris Identitas BPK RI
+                      Row(
+                        children: [
+                          Image.asset(
+                            'assets/images/bpk.png',
+                            height: 40,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const Icon(Icons.account_balance, color: AppTheme.tertiaryFixed, size: 32),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'LION',
+                                      style: AppTheme.headlineSerif(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.tertiaryFixed,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Text(
+                                      'Perpustakaan',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const Text(
+                                  'BPK RI Perwakilan Provinsi Lampung',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.verified_user_rounded, color: AppTheme.tertiaryFixed, size: 14),
+                                SizedBox(width: 4),
+                                Text(
+                                  'v2.4',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'BPK RI PERWAKILAN LAMPUNG',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.dark),
-                            ),
-                            Text(
-                              'Sistem Informasi Kepustakaan Digital',
-                              style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 18),
+                      // Logo LION
+                      Image.asset(
+                        'assets/images/lion.png',
+                        height: 64,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.menu_book_rounded, color: AppTheme.tertiaryFixed, size: 48),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                ),
+              ),
+            ),
 
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
+            // Kartu Form Utama (Overlap rapi di atas lengkungan banner)
+            Transform.translate(
+              offset: const Offset(0, -30),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceLowest,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppTheme.surfaceContainer),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primary.withValues(alpha: 0.08),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
                       child: Form(
                         key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Center(
-                              child: Image.asset(
-                                'assets/images/lion.png',
-                                height: 64,
-                                errorBuilder: (_, __, ___) => const Icon(Icons.menu_book_rounded, color: AppTheme.maroon, size: 54),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
                             Text(
-                              _isRegisterMode ? 'Daftar Akun LION' : 'Masuk ke Portal LION',
+                              _isRegisterMode ? 'Buat Akun Baru' : 'Selamat Datang',
                               textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.titleLarge,
+                              style: AppTheme.headlineSerif(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.onSurface,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               isInternal
-                                  ? 'Khusus Pegawai BPK RI (@bpk.go.id)'
-                                  : 'Pengunjung Umum & Peneliti Eksternal',
+                                  ? 'Akses Pegawai BPK RI (@bpk.go.id)'
+                                  : 'Akses Pengunjung Umum & Peneliti Eksternal',
                               textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                             const SizedBox(height: 18),
 
@@ -618,14 +705,16 @@ class _AuthScreenState extends State<AuthScreen> {
                             Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF3F4F6),
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppTheme.surfaceLow,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppTheme.surfaceContainer),
                               ),
                               child: Row(
                                 children: [
                                   Expanded(
                                     child: _TypeTab(
                                       label: 'Eksternal (Publik)',
+                                      icon: Icons.public_rounded,
                                       active: !isInternal,
                                       onTap: () => _switchUserType('external'),
                                     ),
@@ -633,6 +722,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   Expanded(
                                     child: _TypeTab(
                                       label: 'Internal (BPK)',
+                                      icon: Icons.badge_rounded,
                                       active: isInternal,
                                       onTap: () => _switchUserType('internal'),
                                     ),
@@ -847,8 +937,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             ElevatedButton(
                               onPressed: _isLoading ? null : _submit,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.maroon,
+                                backgroundColor: AppTheme.primary,
                                 foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
                               child: _isLoading
                                   ? const SizedBox(
@@ -856,7 +949,10 @@ class _AuthScreenState extends State<AuthScreen> {
                                       width: 20,
                                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                     )
-                                  : Text(_isRegisterMode ? 'Daftar Sekarang' : 'Masuk'),
+                                  : Text(
+                                      _isRegisterMode ? 'Daftar Sekarang' : 'Masuk ke Portal',
+                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                                    ),
                             ),
 
                             // Opsi Login Wajah khusus Internal saat mode Login
@@ -864,57 +960,73 @@ class _AuthScreenState extends State<AuthScreen> {
                               const SizedBox(height: 10),
                               OutlinedButton.icon(
                                 onPressed: _isLoading ? null : _loginWithFace,
-                                icon: const Icon(Icons.face_retouching_natural, color: AppTheme.maroon),
-                                label: const Text('Login dengan Wajah'),
+                                icon: const Icon(Icons.face_retouching_natural, color: AppTheme.primary, size: 20),
+                                label: const Text(
+                                  'Login dengan Wajah',
+                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                                ),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppTheme.maroon,
-                                  side: const BorderSide(color: AppTheme.maroon),
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  foregroundColor: AppTheme.primary,
+                                  side: BorderSide(color: AppTheme.primary.withValues(alpha: 0.35)),
+                                  backgroundColor: AppTheme.primary.withValues(alpha: 0.04),
+                                  padding: const EdgeInsets.symmetric(vertical: 13),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                 ),
                               ),
                             ],
 
                             // OAuth hanya untuk Eksternal saat mode Login
                             if (!isInternal && !_isRegisterMode) ...[
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 18),
                               const Row(
                                 children: [
-                                  Expanded(child: Divider()),
+                                  Expanded(child: Divider(color: AppTheme.surfaceHigh)),
                                   Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 10),
-                                    child: Text('atau masuk dengan', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                                    padding: EdgeInsets.symmetric(horizontal: 12),
+                                    child: Text(
+                                      'atau masuk dengan',
+                                      style: TextStyle(fontSize: 11.5, color: AppTheme.onSurfaceVariant),
+                                    ),
                                   ),
-                                  Expanded(child: Divider()),
+                                  Expanded(child: Divider(color: AppTheme.surfaceHigh)),
                                 ],
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 14),
                               OutlinedButton.icon(
                                 onPressed: _isLoading
                                     ? null
                                     : () => _launchOAuth('google', ApiService.googleOAuthUrl),
-                                icon: const Icon(Icons.g_mobiledata, size: 24, color: Color(0xFFDB4437)),
-                                label: const Text('Login dengan Google'),
+                                icon: const Icon(Icons.g_mobiledata_rounded, size: 26, color: Color(0xFFDB4437)),
+                                label: const Text(
+                                  'Masuk dengan Google',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.5,
+                                    color: AppTheme.onSurface,
+                                  ),
+                                ),
                                 style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppTheme.surfaceLow,
+                                  side: const BorderSide(color: AppTheme.surfaceContainer),
                                   padding: const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                 ),
                               ),
                             ],
 
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
                                   _isRegisterMode ? 'Sudah punya akun?' : 'Belum punya akun?',
-                                  style: const TextStyle(fontSize: 13),
+                                  style: const TextStyle(fontSize: 13, color: AppTheme.onSurfaceVariant),
                                 ),
                                 TextButton(
                                   onPressed: _toggleMode,
                                   child: Text(
                                     _isRegisterMode ? 'Masuk di sini' : 'Daftar di sini',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.maroon),
+                                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.primary),
                                   ),
                                 ),
                               ],
@@ -924,10 +1036,17 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 20),
+              child: Text(
+                '© 2026 Perpustakaan BPK RI Perwakilan Lampung',
+                style: TextStyle(fontSize: 11, color: AppTheme.outline),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -936,32 +1055,53 @@ class _AuthScreenState extends State<AuthScreen> {
 
 class _TypeTab extends StatelessWidget {
   final String label;
+  final IconData icon;
   final bool active;
   final VoidCallback onTap;
 
-  const _TypeTab({required this.label, required this.active, required this.onTap});
+  const _TypeTab({
+    required this.label,
+    required this.icon,
+    required this.active,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: active ? Colors.white : Colors.transparent,
+          color: active ? AppTheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           boxShadow: active
-              ? [const BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 1))]
+              ? [BoxShadow(color: AppTheme.primary.withValues(alpha: 0.22), blurRadius: 8, offset: const Offset(0, 2))]
               : null,
         ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: active ? FontWeight.bold : FontWeight.w500,
-            color: active ? AppTheme.maroon : const Color(0xFF6B7280),
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: active ? AppTheme.tertiaryFixed : AppTheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                  color: active ? Colors.white : AppTheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

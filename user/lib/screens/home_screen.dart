@@ -240,24 +240,13 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24, vertical: 4),
             child: Row(
               children: [
-                // BPK Logo inside clean white badge
-                Container(
-                  width: 40,
-                  height: 40,
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: const [
-                      BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
-                    ],
-                  ),
-                  child: Image.asset(
-                    'assets/images/bpk.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const Icon(Icons.account_balance, color: AppTheme.primary, size: 22),
-                  ),
+                // BPK Logo
+                Image.asset(
+                  'assets/images/bpk.png',
+                  height: 38,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const Icon(Icons.account_balance, color: AppTheme.tertiaryFixed, size: 30),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
