@@ -266,8 +266,9 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _goToHome() {
-    Navigator.of(context).pushReplacement(
+    Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const HomeScreen()),
+      (route) => false,
     );
   }
 

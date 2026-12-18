@@ -65,8 +65,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final u = await SessionService.getAuthUser();
     if (!mounted) return;
     if (u == null) {
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const AuthScreen()),
+        (route) => false,
       );
       return;
     }

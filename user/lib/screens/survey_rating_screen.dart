@@ -88,7 +88,6 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
 
     // Kirim rating lalu logout penuh (hapus sesi & revoke refresh token)
     await ApiService.logoutUser();
-    if (widget.onResetSession != null) widget.onResetSession!();
 
     setState(() => _isSubmitting = false);
 
@@ -96,7 +95,9 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => PopScope(
+          canPop: false,
+          child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
@@ -158,6 +159,7 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
               ),
             ),
           ],
+        ),
         ),
       );
     }
