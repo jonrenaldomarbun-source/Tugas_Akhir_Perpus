@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -24,6 +26,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _errorMessage;
   List<String> _errorDetails = [];
   String? _successMessage;
+  String? _devVerifyUrl;
   bool _needsEmailVerification = false;
   bool _isResendingVerification = false;
 
@@ -119,10 +122,15 @@ class _AuthScreenState extends State<AuthScreen> {
 
     if (res['success'] == true) {
       if (_isRegisterMode) {
+        final data = res['data'];
+        final devUrl = (data is Map<String, dynamic>) ? (data['dev_verify_url'] ?? '').toString() : '';
         setState(() {
           _successMessage = (res['message'] ??
-                  'Registrasi berhasil! Silakan cek kotak masuk atau folder spam email Anda untuk verifikasi sebelum login.')
+                  (_userType == 'internal'
+                      ? 'Registrasi berhasil! Silakan verifikasi akun internal Anda sebelum login.'
+                      : 'Registrasi berhasil! Silakan cek kotak masuk atau folder spam email Anda untuk verifikasi sebelum login.'))
               .toString();
+          _devVerifyUrl = (_userType == 'internal' && devUrl.isNotEmpty) ? devUrl : null;
           _isRegisterMode = false;
           _passwordCtrl.clear();
           _confirmPasswordCtrl.clear();
@@ -229,6 +237,8 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _isResendingVerification = false);
 
     if (res['success'] == true) {
+      final data = res['data'];
+      final devUrl = (data is Map<String, dynamic>) ? (data['dev_verify_url'] ?? '').toString() : '';
       setState(() {
         _errorMessage = null;
         _errorDetails = [];
@@ -236,6 +246,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _successMessage = (res['message'] ??
                 'Tautan verifikasi baru telah dikirim. Silakan cek kotak masuk atau folder spam email Anda.')
             .toString();
+        _devVerifyUrl = (_userType == 'internal' && devUrl.isNotEmpty) ? devUrl : null;
       });
     } else {
       final rawErrs = res['errors'];
@@ -630,11 +641,53 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            if (_successMessage != null)
+                            if (_successMessage != null) ...[
                               _AlertBox(
                                 message: _successMessage!,
                                 isSuccess: true,
                               ),
+                              if (_userType == 'internal' && _devVerifyUrl != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: OutlinedButton.icon(
+                                    onPressed: _isLoading
+                                        ? null
+                                        : () async {
+                                            setState(() => _isLoading = true);
+                                            try {
+                                              final resolvedVerifyUrl = ApiService.resolveUrl(_devVerifyUrl!);
+                                              final r = await http.get(Uri.parse(resolvedVerifyUrl)).timeout(const Duration(seconds: 10));
+                                              final body = jsonDecode(r.body) as Map<String, dynamic>;
+                                              if (!mounted) return;
+                                              setState(() {
+                                                _isLoading = false;
+                                                if (body['success'] == true) {
+                                                  _successMessage = 'Email internal berhasil diverifikasi! Silakan tekan Masuk.';
+                                                  _devVerifyUrl = null;
+                                                } else {
+                                                  _errorMessage = (body['message'] ?? 'Verifikasi gagal').toString();
+                                                }
+                                              });
+                                            } catch (e) {
+                                              if (!mounted) return;
+                                              setState(() {
+                                                _isLoading = false;
+                                                _errorMessage = 'Gagal verifikasi: $e';
+                                              });
+                                            }
+                                          },
+                                    icon: const Icon(Icons.mark_email_read, size: 18, color: Color(0xFF059669)),
+                                    label: const Text(
+                                      'Verifikasi Email Sekarang (Mode Dev)',
+                                      style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF065F46)),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      side: const BorderSide(color: Color(0xFF10B981)),
+                                      backgroundColor: const Color(0xFFECFDF5),
+                                    ),
+                                  ),
+                                ),
+                            ],
                             if (_errorMessage != null)
                               _AlertBox(
                                 message: _errorMessage!,

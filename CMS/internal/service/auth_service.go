@@ -79,11 +79,12 @@ func (s *AuthService) RegisterInternal(req dto.InternalRegisterRequest) (*model.
 		return nil, "", &ServiceError{StatusCode: http.StatusInternalServerError, Message: "Gagal menyimpan akun pengguna"}
 	}
 
-	if _, err := s.sendVerificationToken(user, "/api/v1/internal/verify-email"); err != nil {
+	devVerifyURL, err := s.sendVerificationToken(user, "/api/v1/internal/verify-email")
+	if err != nil {
 		return nil, "", &ServiceError{StatusCode: http.StatusInternalServerError, Message: "Akun dibuat, namun gagal mengirim email verifikasi"}
 	}
 
-	return user, "", nil
+	return user, devVerifyURL, nil
 }
 
 // RegisterExternal mendaftarkan pengguna eksternal (publik) dengan domain email bebas dan verifikasi email
@@ -328,14 +329,15 @@ func (s *AuthService) ResendVerification(req dto.ResendVerificationRequest) (str
 		endpointPath = "/api/v1/internal/verify-email"
 	}
 
-	if _, err := s.sendVerificationToken(user, endpointPath); err != nil {
+	devVerifyURL, err := s.sendVerificationToken(user, endpointPath)
+	if err != nil {
 		log.Printf("[AuthService] ResendVerification sendVerificationToken error: %v", err)
 		return "", &ServiceError{
 			StatusCode: http.StatusInternalServerError,
 			Message:    "Gagal mengirim ulang email verifikasi",
 		}
 	}
-	return "", nil
+	return devVerifyURL, nil
 }
 
 // RefreshAccessToken memvalidasi refresh token dan melakukan rotasi token
@@ -499,6 +501,11 @@ func (s *AuthService) sendVerificationToken(user *model.User, endpointPath strin
 	}
 
 	verifyURL := fmt.Sprintf("%s%s?token=%s", config.AppConfig.AppBaseURL, endpointPath, rawToken)
+	if user.UserType == model.UserTypeInternal {
+		// Akun internal (@bpk.go.id) belum memiliki akses inbox BPK sehingga verifikasi dev diizinkan langsung
+		_ = utils.SendVerificationEmail(user.Email, user.Name, verifyURL)
+		return verifyURL, nil
+	}
 	if err := utils.SendVerificationEmail(user.Email, user.Name, verifyURL); err != nil {
 		return "", err
 	}

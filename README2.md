@@ -1,5 +1,5 @@
 # masukan di terminal /cms ini untuk update ke vercel:
-# vercel deploy --prod --scope lion-perpus
+# vercel deploy --prod -y --scope lion-perpus
 
 # user
 # Jalankan di folder user/:
