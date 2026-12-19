@@ -81,8 +81,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final isInternal = _displayType == 'Internal';
 
-    return Scaffold(
-      backgroundColor: AppTheme.surface,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _openSurveyRating();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.surface,
       body: IndexedStack(
         index: _currentTab,
         children: [
@@ -129,6 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -221,176 +229,103 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildGojekHeader(bool isMobile) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        // Maroon Curved Top Background
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.only(
-            bottom: 36,
-            top: MediaQuery.paddingOf(context).top + 12,
-          ),
-          decoration: const BoxDecoration(
-            gradient: AppTheme.bpkBannerGradient,
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
-          ),
-          child: ResponsiveContainer(
-            maxWidth: 1040,
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24, vertical: 4),
-            child: Row(
-              children: [
-                // BPK Logo
-                Image.asset(
-                  'assets/images/bpk.png',
-                  height: 38,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.account_balance, color: AppTheme.tertiaryFixed, size: 30),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'LION',
-                            style: AppTheme.headlineSerif(
-                              fontSize: isMobile ? 18 : 20,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.tertiaryFixed,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Perpustakaan',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: isMobile ? 15 : 17,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Text(
-                        'BPK RI Perwakilan Provinsi Lampung',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                // Quick Exit / Rating Pill
-                InkWell(
-                  onTap: _openSurveyRating,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white24),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.star_rounded, color: AppTheme.tertiaryFixed, size: 16),
-                        SizedBox(width: 4),
-                        Text(
-                          'Rating',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.only(
+        bottom: 20,
+        top: MediaQuery.paddingOf(context).top + 12,
+      ),
+      decoration: const BoxDecoration(
+        gradient: AppTheme.bpkBannerGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
+      ),
+      child: ResponsiveContainer(
+        maxWidth: 1040,
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24, vertical: 4),
+        child: Row(
+          children: [
+            // BPK Logo
+            Image.asset(
+              'assets/images/bpk.png',
+              height: 38,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) =>
+                  const Icon(Icons.account_balance, color: AppTheme.tertiaryFixed, size: 30),
             ),
-          ),
-        ),
-
-        // Floating Gojek-style Search Bar overlapping bottom of header
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: -22,
-          child: ResponsiveContainer(
-            maxWidth: 1040,
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
-            child: Material(
-              color: AppTheme.surfaceLowest,
-              elevation: 4,
-              shadowColor: Colors.black.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const KatalogKoleksiScreen()),
-                  );
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.surfaceHigh),
-                  ),
-                  child: Row(
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      const Icon(Icons.search_rounded, color: AppTheme.primary, size: 22),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'Cari koleksi buku fisik atau dokumen PDF...',
-                          style: TextStyle(
-                            color: AppTheme.onSurfaceVariant,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                      Text(
+                        'LION',
+                        style: AppTheme.headlineSerif(
+                          fontSize: isMobile ? 18 : 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.tertiaryFixed,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceLow,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Katalog',
-                          style: TextStyle(
-                            color: AppTheme.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Perpustakaan',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: isMobile ? 15 : 17,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
                   ),
+                  const Text(
+                    'BPK RI Perwakilan Provinsi Lampung',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            // Quick Exit / Rating Pill
+            InkWell(
+              onTap: _openSurveyRating,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.logout_rounded, color: AppTheme.tertiaryFixed, size: 16),
+                    SizedBox(width: 4),
+                    Text(
+                      'Keluar',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   Widget _buildUserStatusCard(bool isInternal, bool isMobile) {
     return Container(
-      margin: const EdgeInsets.only(top: 18),
       padding: EdgeInsets.all(isMobile ? 14 : 18),
       decoration: BoxDecoration(
         color: AppTheme.surfaceLowest,
@@ -474,7 +409,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ElevatedButton.icon(
             onPressed: _openSurveyRating,
             icon: const Icon(Icons.logout_rounded, size: 15),
-            label: const Text('Selesai'),
+            label: const Text('Keluar'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primary,
               foregroundColor: Colors.white,
@@ -1177,8 +1112,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _openSurveyRating,
-                  icon: const Icon(Icons.star_rounded, color: AppTheme.tertiaryFixed),
-                  label: const Text('Selesai, Beri Rating & Keluar'),
+                  icon: const Icon(Icons.logout_rounded, color: AppTheme.tertiaryFixed),
+                  label: const Text('Keluar'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
                     foregroundColor: Colors.white,

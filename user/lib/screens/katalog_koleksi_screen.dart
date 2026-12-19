@@ -404,17 +404,32 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Max card width: Mobile ~185px (2 cols), Tablet ~190px (3-4 cols), Desktop ~195px (5-6 cols)
-        final double maxExtent = isMobile ? 185 : (isTablet ? 190 : 195);
-        final double aspectRatio = isMobile ? 0.46 : 0.51;
+        // Mobile: selalu 2 kolom agar kartu lebih besar, lega, dan tombol tidak berdempetan
+        if (isMobile) {
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.48,
+            ),
+            itemCount: _books.length,
+            itemBuilder: (context, index) => _buildBookCard(_books[index]),
+          );
+        }
+
+        final double maxExtent = isTablet ? 210 : 220;
+        const double aspectRatio = 0.50;
 
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: maxExtent,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            mainAxisSpacing: 14,
+            crossAxisSpacing: 14,
             childAspectRatio: aspectRatio,
           ),
           itemCount: _books.length,
@@ -472,24 +487,28 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0A000000), blurRadius: 6, offset: Offset(0, 2)),
+        color: AppTheme.surfaceLowest,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.surfaceContainer),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primary.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Cover Image with Ratio 3/3.8 (Kompak, Elegan, Tidak Kebesaran)
+          // 1. Cover Image
           AspectRatio(
-            aspectRatio: 3 / 3.8,
+            aspectRatio: 3 / 3.1,
             child: Container(
               decoration: const BoxDecoration(
-                color: Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+                color: AppTheme.surfaceLow,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -497,58 +516,61 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                 children: [
                   _buildCoverImage(book.coverImage),
 
-                  // Subjek / Kategori Badge (Top Left)
+                  // Subjek / Kategori Badge (Kiri Bawah agar tidak bertumpuk dengan status)
                   if ((book.subject ?? book.category) != null && (book.subject ?? book.category)!.isNotEmpty)
                     Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 95),
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xDD1F2937),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 2)],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.local_offer, size: 8, color: Color(0xFFBFA15F)),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                (book.subject ?? book.category ?? '').toUpperCase(),
-                                style: const TextStyle(
-                                  color: Color(0xFFE5D5B5),
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.3,
+                      bottom: 8,
+                      left: 8,
+                      right: 8,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: AppTheme.onSurface.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.local_offer, size: 9, color: AppTheme.tertiaryFixed),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  (book.subject ?? book.category ?? '').toUpperCase(),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
 
-                  // Status Badge (Top Right)
+                  // Status Badge (Kanan Atas)
                   Positioned(
-                    top: 6,
-                    right: 6,
+                    top: 8,
+                    right: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isAvailable ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                        borderRadius: BorderRadius.circular(5),
-                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 2)],
+                        color: isAvailable ? const Color(0xFF10B981) : const Color(0xFFDC2626),
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 1))],
                       ),
                       child: Text(
                         isAvailable ? 'Tersedia' : 'Habis',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -558,79 +580,81 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
             ),
           ),
 
-          // 2. Info Details & Buttons (Rapi & Tidak Dempet)
+          // 2. Info Details & Buttons (Lega, Modern, Satu Tema)
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title
-                      Text(
-                        book.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
-                          color: AppTheme.onSurface,
-                          height: 1.2,
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Title
+                        Text(
+                          book.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                            color: AppTheme.onSurface,
+                            height: 1.2,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      // Author
-                      Row(
-                        children: [
-                          const Icon(Icons.person_outline, size: 12, color: AppTheme.outline),
-                          const SizedBox(width: 4),
-                          Expanded(
+                        const SizedBox(height: 4),
+                        // Author
+                        Row(
+                          children: [
+                            const Icon(Icons.person_outline, size: 12, color: AppTheme.outline),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                book.author ?? '—',
+                                style: const TextStyle(fontSize: 10.5, color: AppTheme.onSurfaceVariant),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (book.bookNumber.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          // Kode Buku Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surfaceLow,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppTheme.surfaceContainer),
+                            ),
                             child: Text(
-                              book.author ?? '—',
-                              style: const TextStyle(fontSize: 10.5, color: AppTheme.onSurfaceVariant),
-                              maxLines: 1,
+                              'Kode: ${book.bookNumber}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontFamily: 'monospace',
+                                color: AppTheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
-                      ),
-                      if (book.bookNumber.isNotEmpty) ...[
-                        const SizedBox(height: 5),
-                        // Book Number Badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppTheme.surfaceLow,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(color: AppTheme.surfaceContainer),
-                          ),
-                          child: Text(
-                            'Kode: ${book.bookNumber}',
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              fontFamily: 'monospace',
-                              color: AppTheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
                       ],
-                    ],
+                    ),
                   ),
+                  const SizedBox(height: 8),
 
-                  // Action Buttons:
-                  // If Internal: Detail + Pinjam (spaced cleanly)
-                  // If Eksternal: Full-Width Detail Button
+                  // Action Buttons (Lega & Tidak Dempet)
                   if (isInternal)
                     Row(
                       children: [
                         Expanded(
                           child: SizedBox(
-                            height: 32,
+                            height: 36,
                             child: OutlinedButton(
                               onPressed: () => _showBookDetailModal(book),
                               style: OutlinedButton.styleFrom(
@@ -638,20 +662,20 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                                 foregroundColor: AppTheme.onSurface,
                                 side: const BorderSide(color: AppTheme.surfaceContainer),
                                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
                               child: const Text(
                                 'Detail',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                                 maxLines: 1,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: SizedBox(
-                            height: 32,
+                            height: 36,
                             child: ElevatedButton(
                               onPressed: isAvailable
                                   ? () {
@@ -668,11 +692,11 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
                               child: Text(
                                 isAvailable ? 'Pinjam' : 'Habis',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                                 maxLines: 1,
                               ),
                             ),
@@ -681,17 +705,16 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                       ],
                     )
                   else
-                    // Eksternal / Tamu -> FULL-WIDTH DETAIL BUTTON
                     SizedBox(
                       width: double.infinity,
-                      height: 34,
+                      height: 36,
                       child: OutlinedButton.icon(
                         onPressed: () => _showBookDetailModal(book),
-                        icon: const Icon(Icons.info_outline, size: 14, color: AppTheme.primary),
+                        icon: const Icon(Icons.info_outline, size: 15, color: AppTheme.primary),
                         label: const Text(
                           'Lihat Detail',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.primary,
                           ),
@@ -700,7 +723,7 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                           backgroundColor: AppTheme.surfaceLow,
                           side: const BorderSide(color: AppTheme.surfaceContainer),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                       ),
                     ),
@@ -723,152 +746,181 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
 
     final isMobile = ResponsiveBreakpoints.isMobile(context);
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: isMobile ? 380 : 360,
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 14,
-        childAspectRatio: isMobile ? 2.1 : 1.75,
-      ),
-      itemCount: _collections.length,
-      itemBuilder: (context, index) {
-        final col = _collections[index];
-
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-            boxShadow: const [
-              BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
-            ],
-          ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header Badges: Category + File Size
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF5EBD7),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppTheme.gold.withValues(alpha: 0.3)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.tag, size: 10, color: Color(0xFF8A6E2F)),
-                              const SizedBox(width: 3),
-                              Flexible(
-                                child: Text(
-                                  col.category.isNotEmpty ? col.category : 'Katalog PDF',
-                                  style: const TextStyle(fontSize: 9.5, color: Color(0xFF8A6E2F), fontWeight: FontWeight.bold),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    Widget buildPdfCard(CollectionModel col) {
+      return Container(
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceLowest,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppTheme.surfaceContainer),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primary.withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Badges: Category + File Size
+                Row(
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F4F6),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                          color: AppTheme.tertiaryContainer.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppTheme.tertiaryContainer.withValues(alpha: 0.35)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.storage, size: 10, color: Color(0xFF6B7280)),
-                            const SizedBox(width: 3),
-                            Text(
-                              col.fileSize ?? 'PDF',
-                              style: const TextStyle(fontSize: 9.5, color: Color(0xFF6B7280), fontWeight: FontWeight.w600),
+                            const Icon(Icons.picture_as_pdf_rounded, size: 12, color: AppTheme.tertiary),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                col.category.isNotEmpty ? col.category : 'Katalog PDF',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: AppTheme.tertiary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Title & Date
-                  Text(
-                    col.title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AppTheme.dark, height: 1.2),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_today, size: 10, color: Color(0xFF9CA3AF)),
-                      const SizedBox(width: 3),
-                      Text(
-                        _formatDate(col.createdAt),
-                        style: const TextStyle(fontSize: 10, color: Color(0xFF9CA3AF)),
-                      ),
-                    ],
-                  ),
-
-                  // Description if present
-                  if (col.description != null && col.description!.isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                    ),
+                    const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFF3F4F6)),
+                        color: AppTheme.surfaceLow,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.surfaceContainer),
                       ),
-                      child: Text(
-                        col.description!,
-                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF6B7280), height: 1.25),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.description_outlined, size: 11, color: AppTheme.onSurfaceVariant),
+                          const SizedBox(width: 4),
+                          Text(
+                            col.fileSize ?? 'PDF',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: AppTheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ],
-              ),
+                ),
+                const SizedBox(height: 12),
 
-              // Action Button: Baca PDF
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 34,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _openPdfViewer(col),
-                    icon: const Icon(Icons.menu_book, size: 14, color: AppTheme.gold),
-                    label: const Text('Baca PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.dark,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                // Title & Date
+                Text(
+                  col.title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                    color: AppTheme.onSurface,
+                    height: 1.25,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_today, size: 11, color: AppTheme.outline),
+                    const SizedBox(width: 5),
+                    Text(
+                      _formatDate(col.createdAt),
+                      style: const TextStyle(fontSize: 11, color: AppTheme.outline),
                     ),
+                  ],
+                ),
+
+                // Description if present
+                if (col.description != null && col.description!.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceLow,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.surfaceContainer),
+                    ),
+                    child: Text(
+                      col.description!,
+                      style: const TextStyle(fontSize: 11.5, color: AppTheme.onSurfaceVariant, height: 1.35),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+
+            // Action Button: Baca PDF
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: SizedBox(
+                width: double.infinity,
+                height: 40,
+                child: ElevatedButton.icon(
+                  onPressed: () => _openPdfViewer(col),
+                  icon: const Icon(Icons.menu_book_rounded, size: 16, color: AppTheme.tertiaryFixed),
+                  label: const Text(
+                    'Baca Dokumen PDF',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (isMobile) {
+      return ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _collections.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) => buildPdfCard(_collections[index]),
+      );
+    }
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 420,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 14,
+        childAspectRatio: 1.55,
+      ),
+      itemCount: _collections.length,
+      itemBuilder: (context, index) => buildPdfCard(_collections[index]),
     );
   }
 

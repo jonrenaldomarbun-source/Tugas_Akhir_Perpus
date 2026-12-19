@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -65,6 +66,24 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
 
     try {
+      if (fullUrl.startsWith('data:')) {
+        final commaIdx = fullUrl.indexOf(',');
+        if (commaIdx == -1) {
+          throw Exception('Format Data URL PDF tidak valid.');
+        }
+        final bytes = base64Decode(fullUrl.substring(commaIdx + 1));
+        if (bytes.isEmpty) {
+          throw Exception('File PDF kosong (0 bytes).');
+        }
+        if (!mounted) return;
+        setState(() {
+          _pdfBytes = bytes;
+          _isLoading = false;
+          _reloadKey++;
+        });
+        return;
+      }
+
       final uri = Uri.parse(fullUrl);
       final response = await http.get(uri).timeout(
         const Duration(seconds: 15),

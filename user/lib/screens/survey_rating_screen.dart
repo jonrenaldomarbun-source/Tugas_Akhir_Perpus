@@ -75,6 +75,18 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
     super.dispose();
   }
 
+  Future<void> _directLogout() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    await ApiService.logoutUser();
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthScreen()),
+      (route) => false,
+    );
+  }
+
   Future<void> _submitEmojiRating() async {
     setState(() => _isSubmitting = true);
 
@@ -431,6 +443,23 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 elevation: 1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 44,
+            child: OutlinedButton.icon(
+              onPressed: _isSubmitting ? null : _directLogout,
+              icon: const Icon(Icons.logout_rounded, size: 17, color: AppTheme.onSurfaceVariant),
+              label: const Text(
+                'Langsung Keluar',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.onSurface),
+              ),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: AppTheme.surfaceLow,
+                side: const BorderSide(color: AppTheme.surfaceContainer),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ),
