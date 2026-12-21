@@ -23,10 +23,28 @@ func NewDigitalHandler() *DigitalHandler {
 	return &DigitalHandler{}
 }
 
-// List mengambil daftar koleksi naskah digital / PDF
+// List mengambil daftar koleksi naskah digital / PDF dengan dukungan filter kategori & pencarian
 func (h *DigitalHandler) List(c *gin.Context) {
+	query := config.DB.Model(&model.DigitalCollection{}).Preload("Category")
+
+	catParam := strings.TrimSpace(c.Query("category"))
+	if catParam != "" && strings.ToLower(catParam) != "all" && !strings.HasPrefix(strings.ToLower(catParam), "semua") {
+		catLower := strings.ToLower(catParam)
+		query = query.Joins("JOIN categories ON categories.id = digital_collections.category_id").
+			Where("LOWER(categories.name) LIKE ? OR LOWER(categories.code) = ?", "%"+catLower+"%", catLower)
+	}
+
+	search := strings.TrimSpace(c.Query("search"))
+	if search != "" {
+		searchTerm := "%" + strings.ToLower(search) + "%"
+		query = query.Where(
+			"LOWER(digital_collections.title) LIKE ? OR LOWER(digital_collections.author) LIKE ? OR LOWER(digital_collections.reg_number) LIKE ?",
+			searchTerm, searchTerm, searchTerm,
+		)
+	}
+
 	var collections []model.DigitalCollection
-	err := config.DB.Preload("Category").Order("id DESC").Find(&collections).Error
+	err := query.Order("digital_collections.id DESC").Find(&collections).Error
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",

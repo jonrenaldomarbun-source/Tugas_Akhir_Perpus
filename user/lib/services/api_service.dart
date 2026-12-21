@@ -486,7 +486,7 @@ class ApiService {
         if (category != null && category.isNotEmpty) 'category': category,
       });
 
-      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 5));
+      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         final List data = body['data'] ?? [];
@@ -514,7 +514,7 @@ class ApiService {
   /// Fetch master categories list
   static Future<List<Map<String, dynamic>>> getCategories() async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/categories'), headers: _headers).timeout(const Duration(seconds: 5));
+      final response = await http.get(Uri.parse('$baseUrl/categories'), headers: _headers).timeout(const Duration(seconds: 15));
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         final List data = body['data'] ?? [];
@@ -534,7 +534,7 @@ class ApiService {
         if (category != null && category.isNotEmpty) 'category': category,
       });
 
-      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 5));
+      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         final List data = body['data'] ?? [];

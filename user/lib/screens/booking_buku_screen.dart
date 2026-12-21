@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/book_model.dart';
@@ -426,13 +427,7 @@ class _BookingBukuScreenState extends State<BookingBukuScreen> {
                               border: Border.all(color: const Color(0xFFE5E7EB)),
                             ),
                             clipBehavior: Clip.antiAlias,
-                            child: _selectedBook!.coverImage != null && _selectedBook!.coverImage!.isNotEmpty
-                                ? Image.network(
-                                    _selectedBook!.coverImage!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (c, e, s) => const Icon(Icons.menu_book, color: Color(0xFF9CA3AF), size: 22),
-                                  )
-                                : const Icon(Icons.menu_book, color: Color(0xFF9CA3AF), size: 22),
+                            child: _buildSelectedBookCover(_selectedBook!.coverImage),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -687,6 +682,33 @@ class _BookingBukuScreenState extends State<BookingBukuScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSelectedBookCover(String? coverImage) {
+    if (coverImage == null || coverImage.isEmpty) {
+      return const Icon(Icons.menu_book, color: Color(0xFF9CA3AF), size: 22);
+    }
+    if (coverImage.startsWith('data:image')) {
+      try {
+        final base64Str = coverImage.split(',').last;
+        final bytes = base64Decode(base64Str);
+        return Image.memory(
+          bytes,
+          fit: BoxFit.cover,
+          errorBuilder: (c, e, s) => const Icon(Icons.menu_book, color: Color(0xFF9CA3AF), size: 22),
+        );
+      } catch (_) {
+        return const Icon(Icons.menu_book, color: Color(0xFF9CA3AF), size: 22);
+      }
+    }
+    final resolvedUrl = coverImage.startsWith('http')
+        ? coverImage
+        : '${ApiService.baseUrl.replaceAll('/api/v1', '')}$coverImage';
+    return Image.network(
+      resolvedUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (c, e, s) => const Icon(Icons.menu_book, color: Color(0xFF9CA3AF), size: 22),
     );
   }
 }

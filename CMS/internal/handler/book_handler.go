@@ -48,17 +48,20 @@ func (h *BookHandler) List(c *gin.Context) {
 	db := config.DB
 	query := db.Model(&model.Book{}).Preload("Category")
 
-	catParam := c.Query("category")
-	if catParam != "" && catParam != "all" {
+	catParam := strings.TrimSpace(c.Query("category"))
+	if catParam != "" && strings.ToLower(catParam) != "all" && !strings.HasPrefix(strings.ToLower(catParam), "semua") {
+		catLower := strings.ToLower(catParam)
 		query = query.Joins("JOIN categories ON categories.id = books.category_id").
-			Where("categories.name LIKE ? OR categories.code = ?", "%"+catParam+"%", catParam)
+			Where("LOWER(categories.name) LIKE ? OR LOWER(categories.code) = ?", "%"+catLower+"%", catLower)
 	}
 
-	search := c.Query("search")
+	search := strings.TrimSpace(c.Query("search"))
 	if search != "" {
 		searchTerm := "%" + strings.ToLower(search) + "%"
-		query = query.Where("LOWER(title) LIKE ? OR LOWER(author) LIKE ? OR LOWER(ddc_code) LIKE ? OR LOWER(bmn_code) LIKE ?",
-			searchTerm, searchTerm, searchTerm, searchTerm)
+		query = query.Where(
+			"LOWER(books.title) LIKE ? OR LOWER(books.author) LIKE ? OR LOWER(books.ddc_code) LIKE ? OR LOWER(books.bmn_code) LIKE ? OR LOWER(books.publisher) LIKE ?",
+			searchTerm, searchTerm, searchTerm, searchTerm, searchTerm,
+		)
 	}
 
 	var books []model.Book

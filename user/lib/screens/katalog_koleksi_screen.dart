@@ -31,17 +31,17 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
 
   List<String> _categories = [
     'Semua Kategori & Subjek',
-    'Audit Keuangan',
-    'Ilmu Hukum',
-    'Ilmu Ekonomi',
-    'Administrasi Negara',
-    'Kesehatan',
-    'Ilmu Sosial',
-    'Ilmu Politik dan Pemerintahan',
-    'Bahasa',
-    'Teknologi dan Ilmu-ilmu Terapan',
+    'Keuangan',
+    'Hukum',
+    'Teknologi Informasi',
     'Manajemen',
-    'Kesenian-Olahraga-Arsitektur-Fotografi',
+    'Pemeriksaan & Audit',
+    'Laporan Hasil Pemeriksaan',
+    'Perpajakan Daerah',
+    'Statistika & Riset',
+    'Tata Kelola BPK',
+    'Ekonomi Pembangunan',
+    'Referensi Umum',
   ];
 
   @override
@@ -66,17 +66,32 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
     final catParam = _selectedCategory == 'Semua Kategori & Subjek' ? '' : _selectedCategory;
     final searchParam = _searchCtrl.text.trim();
 
-    final booksResult = await ApiService.getBooks(search: searchParam, category: catParam);
-    final collectionsResult = await ApiService.getCollections(search: searchParam, category: catParam);
+    final results = await Future.wait([
+      ApiService.getBooks(search: searchParam, category: catParam),
+      ApiService.getCollections(search: searchParam, category: catParam),
+      ApiService.getCategories(),
+    ]);
+    final booksResult = results[0] as List<BookModel>;
+    final collectionsResult = results[1] as List<CollectionModel>;
+    final masterCats = results[2] as List<Map<String, dynamic>>;
 
     final Set<String> dynamicCats = {'Semua Kategori & Subjek'};
-    dynamicCats.addAll(_categories);
+    if (masterCats.isNotEmpty) {
+      for (final c in masterCats) {
+        final name = (c['name'] ?? '').toString().trim();
+        if (name.isNotEmpty) dynamicCats.add(name);
+      }
+    } else {
+      dynamicCats.addAll(_categories);
+    }
     for (var b in booksResult) {
       if (b.category != null && b.category!.isNotEmpty) dynamicCats.add(b.category!);
-      if (b.subject != null && b.subject!.isNotEmpty) dynamicCats.add(b.subject!);
     }
     for (var c in collectionsResult) {
       if (c.category.isNotEmpty) dynamicCats.add(c.category);
+    }
+    if (!dynamicCats.contains(_selectedCategory)) {
+      _selectedCategory = 'Semua Kategori & Subjek';
     }
 
     if (mounted) {

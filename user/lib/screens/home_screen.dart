@@ -290,34 +290,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            // Quick Exit / Rating Pill
-            InkWell(
-              onTap: _openSurveyRating,
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.logout_rounded, color: AppTheme.tertiaryFixed, size: 16),
-                    SizedBox(width: 4),
-                    Text(
-                      'Keluar',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            // Spacer kanan agar layout header tetap seimbang
+            const SizedBox(width: 8),
           ],
         ),
       ),
@@ -402,22 +376,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Quick Checkout / Rating pill
-          ElevatedButton.icon(
-            onPressed: _openSurveyRating,
-            icon: const Icon(Icons.logout_rounded, size: 15),
-            label: const Text('Keluar'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
         ],
