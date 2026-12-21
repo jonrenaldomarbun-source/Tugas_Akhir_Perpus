@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="cms/web/static/images/lion.png" alt="Logo LION" width="110">
+  <img src="cms/web/static/images/lion.png" alt="Logo LION" width="180">
 </p>
 
 <h1 align="center">Portal LION</h1>
