@@ -1,31 +1,61 @@
-# Portal LION — Perpustakaan BPK RI Perwakilan Provinsi Lampung
+<p align="center">
+  <img src="assets/logo.png" alt="Logo LION" width="110">
+</p>
 
-Sistem Informasi Kepustakaan Digital **LION (Library On haNd)** terdiri dari:
-- **`cms/`** — Backend Go (Gin + GORM) & Admin CMS Web
-- **`cms/face_service/`** — Layanan Pengenalan Wajah (Python FastAPI + InsightFace)
-- **`user/`** — Aplikasi User Multi-Platform (Flutter)
+<h1 align="center">Portal LION</h1>
+
+<p align="center">
+  <b>Library On haNd</b>: Sistem Informasi Kepustakaan Digital<br>
+  Perpustakaan BPK RI Perwakilan Provinsi Lampung
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Go-1.22+-00ADD8?logo=go&logoColor=white" alt="Go">
+  <img src="https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Flutter-App-02569B?logo=flutter&logoColor=white" alt="Flutter">
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL">
+</p>
+
+<p align="center">
+  <a href="https://lion-perpus-bpk.vercel.app"><b>🌐 Website Admin</b></a> ·
+  <a href="../../releases/latest/download/app-release.apk"><b>📱 Download APK</b></a> ·
+  <a href="#-menjalankan-di-lokal">Cara Menjalankan</a>
+</p>
 
 ---
 
-## Prasyarat
-- **Go** 1.22+
-- **Python** 3.11+
-- **Flutter SDK**
-- **PostgreSQL** (misal dari Laragon untuk pengembangan lokal)
+Portal LION adalah sistem kepustakaan digital untuk Perpustakaan BPK RI Perwakilan Provinsi Lampung, terdiri dari website admin untuk mengelola perpustakaan dan aplikasi Flutter untuk pengguna.
 
----
+## ✨ Fitur Utama
 
-## Menjalankan di Lokal (Localhost)
+- 🖥️ **Website admin** untuk mengelola perpustakaan.
+- 📱 **Aplikasi pengguna** berbasis Flutter.
+- 🙂 **Pengenalan wajah** dengan InsightFace.
 
-### 1. Backend CMS & API (`cms/`)
-```powershell
-cd cms
-copy ".env example" .env
-go run ./cmd/server
+## 🧩 Arsitektur
+
+```mermaid
+flowchart LR
+    A[📱 Aplikasi Flutter] --> C[⚙️ Backend Go]
+    B[🖥️ Admin CMS Web] --> C
+    C --> D[(PostgreSQL)]
+    C --> E[🙂 Face Service]
 ```
-> Server otomatis menyalakan `face_service` jika `.venv` di `cms/face_service/` sudah terpasang.
 
-### 2. Setup `face_service` *(cukup sekali)*
+| Folder | Isi |
+| --- | --- |
+| `cms/` | Backend API Go (Gin + GORM) dan Admin CMS Web |
+| `cms/face_service/` | Pengenalan wajah (Python FastAPI + InsightFace) |
+| `user/` | Aplikasi pengguna (Flutter) |
+
+## 🚀 Menjalankan di Lokal
+
+**Prasyarat:** Go 1.22+, Python 3.11+, Flutter SDK, dan PostgreSQL (misalnya dari Laragon).
+
+Setiap blok perintah di bawah dijalankan dari folder utama proyek.
+
+### 1. Setup Face Service (cukup sekali)
+
 ```powershell
 cd cms/face_service
 python -m venv .venv
@@ -33,34 +63,50 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 3. Aplikasi Flutter (`user/`)
+### 2. Jalankan Backend CMS
+
+```powershell
+cd cms
+copy ".env example" .env
+go run ./cmd/server
+```
+
+> Server otomatis menyalakan `face_service` jika `.venv` sudah terpasang.
+
+### 3. Jalankan Aplikasi Flutter
+
 ```powershell
 cd user
 flutter pub get
 flutter run
 ```
 
----
+## 📦 Deploy dan Build
 
-## Update Hosting & Build APK
+<details>
+<summary><b>Update website ke Vercel</b></summary>
 
-### Update CMS ke Vercel
 Jalankan di folder `cms/`:
+
 ```powershell
 vercel deploy --prod -y --scope lion-perpus
 ```
-- **URL Production:** https://lion-perpus-bpk.vercel.app
 
-### Build APK Android (Terhubung ke Server Vercel)
+</details>
+
+<details>
+<summary><b>Build APK Android</b></summary>
+
 Jalankan di folder `user/`:
+
 ```powershell
 flutter build apk --release --dart-define=API_BASE_URL=https://lion-perpus-bpk.vercel.app/api/v1
 ```
-- **Hasil APK:** `user/build/app/outputs/flutter-apk/app-release.apk`
+
+Hasil: `user/build/app/outputs/flutter-apk/app-release.apk`
+
+</details>
 
 ---
 
-## Akun Pengujian Default
-- **Admin CMS:** `admin@bpk.go.id` / `admin123`
-- **Internal BPK:** `pegawai.demo@bpk.go.id` / `DemoUser123`
-- **Eksternal Publik:** `publik.demo@gmail.com` / `DemoUser123`
+<p align="center">Perpustakaan BPK RI Perwakilan Provinsi Lampung</p>
