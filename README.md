@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Logo LION" width="110">
+  <img src="cms/web/static/images/lion.png" alt="Logo LION" width="110">
 </p>
 
 <h1 align="center">Portal LION</h1>
@@ -26,6 +26,13 @@
 
 Portal LION adalah sistem kepustakaan digital untuk Perpustakaan BPK RI Perwakilan Provinsi Lampung, terdiri dari website admin untuk mengelola perpustakaan dan aplikasi Flutter untuk pengguna.
 
+## 🌍 Status
+
+| Bagian | Keterangan |
+| --- | --- |
+| **Website admin** | Sudah di-hosting di Vercel: https://lion-perpus-bpk.vercel.app |
+| **Aplikasi HP** | Dibuat dengan Flutter, APK Android diunduh lewat [Releases](../../releases/latest) dan terhubung ke server Vercel |
+
 ## ✨ Fitur Utama
 
 - 🖥️ **Website admin** untuk mengelola perpustakaan.
@@ -47,6 +54,34 @@ flowchart LR
 | `cms/` | Backend API Go (Gin + GORM) dan Admin CMS Web |
 | `cms/face_service/` | Pengenalan wajah (Python FastAPI + InsightFace) |
 | `user/` | Aplikasi pengguna (Flutter) |
+
+## ☁️ Hosting dan Build APK
+
+Bagian ini untuk **memperbarui versi online** setelah kode diubah. Kalau hanya ingin mencoba di komputer sendiri, lanjut ke [Menjalankan di Lokal](#-menjalankan-di-lokal).
+
+<details open>
+<summary><b>Update website yang di-hosting di Vercel</b></summary>
+
+Jalankan di folder `cms/`:
+
+```powershell
+vercel deploy --prod -y --scope lion-perpus
+```
+
+</details>
+
+<details open>
+<summary><b>Build APK Android untuk HP</b></summary>
+
+Jalankan di folder `user/`:
+
+```powershell
+flutter build apk --release --dart-define=API_BASE_URL=https://lion-perpus-bpk.vercel.app/api/v1
+```
+
+Hasil: `user/build/app/outputs/flutter-apk/app-release.apk`
+
+</details>
 
 ## 🚀 Menjalankan di Lokal
 
@@ -81,32 +116,10 @@ flutter pub get
 flutter run
 ```
 
-## 📦 Deploy dan Build
-
-<details>
-<summary><b>Update website ke Vercel</b></summary>
-
-Jalankan di folder `cms/`:
-
-```powershell
-vercel deploy --prod -y --scope lion-perpus
-```
-
-</details>
-
-<details>
-<summary><b>Build APK Android</b></summary>
-
-Jalankan di folder `user/`:
-
-```powershell
-flutter build apk --release --dart-define=API_BASE_URL=https://lion-perpus-bpk.vercel.app/api/v1
-```
-
-Hasil: `user/build/app/outputs/flutter-apk/app-release.apk`
-
-</details>
-
 ---
 
 <p align="center">Perpustakaan BPK RI Perwakilan Provinsi Lampung</p>
+
+## Akun Pengujian Default
+
+- **Admin CMS:** `admin@bpk.go.id` / `admin123`
