@@ -6,6 +6,7 @@ import '../models/auth_user_model.dart';
 import '../models/book_model.dart';
 import '../models/booking_model.dart';
 import '../models/collection_model.dart';
+import '../models/notification_model.dart';
 import '../models/visit_model.dart';
 import 'session_service.dart';
 
@@ -478,73 +479,67 @@ class ApiService {
     } catch (_) {}
   }
 
-  /// Fetch physical books catalog
+  /// Fetch physical books catalog (with automatic retry for serverless cold starts)
   static Future<List<BookModel>> getBooks({String? search, String? category}) async {
-    try {
-      final uri = Uri.parse('$baseUrl/books').replace(queryParameters: {
-        if (search != null && search.isNotEmpty) 'search': search,
-        if (category != null && category.isNotEmpty) 'category': category,
-      });
+    final uri = Uri.parse('$baseUrl/books').replace(queryParameters: {
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (category != null && category.isNotEmpty) 'category': category,
+    });
 
-      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body);
-        final List data = body['data'] ?? [];
-        return data.map((item) => BookModel.fromJson(item)).toList();
+    for (int attempt = 0; attempt < 2; attempt++) {
+      try {
+        final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 25));
+        if (response.statusCode == 200) {
+          final body = jsonDecode(response.body);
+          final List data = body['data'] ?? [];
+          return data.map((item) => BookModel.fromJson(item)).toList();
+        }
+      } catch (e) {
+        debugPrint('Error getBooks (attempt ${attempt + 1}): $e');
       }
-    } catch (e) {
-      debugPrint('Error getBooks: $e');
     }
 
-    // Fallback Mock Data matching current DB for demo/offline
-    return _mockBooks.where((b) {
-      if (search != null && search.isNotEmpty) {
-        final s = search.toLowerCase();
-        final matchTitle = b.title.toLowerCase().contains(s);
-        final matchAuthor = (b.author ?? '').toLowerCase().contains(s);
-        if (!matchTitle && !matchAuthor) return false;
-      }
-      if (category != null && category.isNotEmpty && category != 'Semua Kategori & Subjek' && category != 'Semua') {
-        if (b.category != category && b.subject != category) return false;
-      }
-      return true;
-    }).toList();
+    return [];
   }
 
   /// Fetch master categories list
   static Future<List<Map<String, dynamic>>> getCategories() async {
-    try {
-      final response = await http.get(Uri.parse('$baseUrl/categories'), headers: _headers).timeout(const Duration(seconds: 15));
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body);
-        final List data = body['data'] ?? [];
-        return data.cast<Map<String, dynamic>>();
+    for (int attempt = 0; attempt < 2; attempt++) {
+      try {
+        final response = await http.get(Uri.parse('$baseUrl/categories'), headers: _headers).timeout(const Duration(seconds: 20));
+        if (response.statusCode == 200) {
+          final body = jsonDecode(response.body);
+          final List data = body['data'] ?? [];
+          return data.cast<Map<String, dynamic>>();
+        }
+      } catch (e) {
+        debugPrint('Error getCategories (attempt ${attempt + 1}): $e');
       }
-    } catch (e) {
-      debugPrint('Error getCategories: $e');
     }
     return [];
   }
 
   /// Fetch digital PDF collections
   static Future<List<CollectionModel>> getCollections({String? search, String? category}) async {
-    try {
-      final uri = Uri.parse('$baseUrl/collections').replace(queryParameters: {
-        if (search != null && search.isNotEmpty) 'search': search,
-        if (category != null && category.isNotEmpty) 'category': category,
-      });
+    final uri = Uri.parse('$baseUrl/collections').replace(queryParameters: {
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (category != null && category.isNotEmpty) 'category': category,
+    });
 
-      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body);
-        final List data = body['data'] ?? [];
-        return data.map((item) => CollectionModel.fromJson(item)).toList();
+    for (int attempt = 0; attempt < 2; attempt++) {
+      try {
+        final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 25));
+        if (response.statusCode == 200) {
+          final body = jsonDecode(response.body);
+          final List data = body['data'] ?? [];
+          return data.map((item) => CollectionModel.fromJson(item)).toList();
+        }
+      } catch (e) {
+        debugPrint('Error getCollections (attempt ${attempt + 1}): $e');
       }
-    } catch (e) {
-      debugPrint('Error getCollections: $e');
     }
 
-    return _mockCollections;
+    return [];
   }
 
   /// Submit visitor check-in
@@ -614,6 +609,62 @@ class ApiService {
       debugPrint('Error getMyBookings: $e');
     }
     return [];
+  }
+
+  /// Fetch user's inbox notifications & unread count
+  static Future<Map<String, dynamic>> getNotifications() async {
+    try {
+      final response = await _authorizedGet('/notifications');
+      if (response != null && response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final List raw = body['data'] ?? [];
+        final items = raw
+            .whereType<Map<String, dynamic>>()
+            .map((item) => NotificationModel.fromJson(item))
+            .toList();
+        final unreadCount = body['unread_count'] is int
+            ? body['unread_count'] as int
+            : items.where((e) => !e.isRead).length;
+        return {'items': items, 'unread_count': unreadCount};
+      }
+    } catch (e) {
+      debugPrint('Error getNotifications: $e');
+    }
+    return {'items': <NotificationModel>[], 'unread_count': 0};
+  }
+
+  static Future<bool> markNotificationRead(int id) async {
+    try {
+      final token = await SessionService.getAccessToken();
+      final headers = Map<String, String>.from(_headers);
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+      final response = await http
+          .post(Uri.parse('$baseUrl/notifications/$id/read'), headers: headers)
+          .timeout(const Duration(seconds: 6));
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Error markNotificationRead: $e');
+      return false;
+    }
+  }
+
+  static Future<bool> markAllNotificationsRead() async {
+    try {
+      final token = await SessionService.getAccessToken();
+      final headers = Map<String, String>.from(_headers);
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+      final response = await http
+          .post(Uri.parse('$baseUrl/notifications/read-all'), headers: headers)
+          .timeout(const Duration(seconds: 6));
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Error markAllNotificationsRead: $e');
+      return false;
+    }
   }
 
   /// Submit book loan booking

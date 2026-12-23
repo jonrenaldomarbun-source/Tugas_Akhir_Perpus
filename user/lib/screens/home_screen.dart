@@ -15,6 +15,7 @@ import 'face_security_screen.dart';
 import 'jadwal_kunjungan_screen.dart';
 import 'katalog_koleksi_screen.dart';
 import 'kunjungan_saya_screen.dart';
+import 'notifications_screen.dart';
 import 'survey_rating_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   VisitorModel? _visitor;
   AuthUserModel? _authUser;
   int _currentTab = 0;
+  int _unreadNotifCount = 0;
 
   String get _displayName {
     if (_visitor != null && _visitor!.name.trim().isNotEmpty) return _visitor!.name;
@@ -74,6 +76,17 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _visitor = v;
       _authUser = u;
+    });
+    if (u.isInternal) {
+      await _loadUnreadNotifications();
+    }
+  }
+
+  Future<void> _loadUnreadNotifications() async {
+    final res = await ApiService.getNotifications();
+    if (!mounted) return;
+    setState(() {
+      _unreadNotifCount = (res['unread_count'] as int?) ?? 0;
     });
   }
 
@@ -290,8 +303,58 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            // Spacer kanan agar layout header tetap seimbang
-            const SizedBox(width: 8),
+            // Kotak Masuk Notifikasi (khusus pengguna internal)
+            if (_displayType == 'Internal')
+              InkWell(
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                  );
+                  _loadUnreadNotifications();
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Icon(Icons.notifications_outlined, color: Colors.white, size: 22),
+                      if (_unreadNotifCount > 0)
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEF4444),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: AppTheme.maroon, width: 1.2),
+                            ),
+                            constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                            child: Text(
+                              _unreadNotifCount > 99 ? '99+' : '$_unreadNotifCount',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              const SizedBox(width: 8),
           ],
         ),
       ),

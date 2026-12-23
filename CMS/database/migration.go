@@ -23,6 +23,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.Book{},
 		&model.DigitalCollection{},
 		&model.Booking{},
+		&model.Notification{},
 		&model.VisitReservation{},
 		&model.Attendance{},
 		&model.Survey{},

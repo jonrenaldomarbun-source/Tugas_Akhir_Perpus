@@ -146,7 +146,6 @@ class BookingModel {
 
     final rawStatus = (json['status'] ?? 'borrowed').toString();
     final parsedStatus = parseStatus(rawStatus);
-    final isOverdue = rawStatus.trim().toLowerCase() == 'overdue';
 
     DateTime parseDate(dynamic val, DateTime fallback) {
       if (val == null) return fallback;
@@ -156,6 +155,10 @@ class BookingModel {
     final now = DateTime.now();
     final borrowDate = parseDate(json['borrow_date'], now);
     final dueDate = parseDate(json['due_date'], borrowDate.add(const Duration(days: 21)));
+    final today = DateTime(now.year, now.month, now.day);
+    final dueDay = DateTime(dueDate.year, dueDate.month, dueDate.day);
+    final isOverdue = rawStatus.trim().toLowerCase() == 'overdue' ||
+        (parsedStatus == BookingStatus.sedangDipinjam && dueDay.isBefore(today));
     final returnDate = json['return_date'] != null
         ? DateTime.tryParse(json['return_date'].toString())
         : null;

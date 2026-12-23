@@ -310,12 +310,15 @@ class _KatalogKoleksiScreenState extends State<KatalogKoleksiScreen> {
                                 const SizedBox(height: 8),
                                 SizedBox(
                                   width: double.infinity,
-                                  height: 38,
+                                  height: 44,
                                   child: ElevatedButton.icon(
                                     onPressed: _loadData,
-                                    icon: const Icon(Icons.search, size: 15),
-                                    label: const Text('Cari', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dark),
+                                    icon: const Icon(Icons.search, size: 16),
+                                    label: const Text('Cari', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.dark,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                                    ),
                                   ),
                                 ),
                               ],

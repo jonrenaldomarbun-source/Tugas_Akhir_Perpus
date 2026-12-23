@@ -119,6 +119,17 @@ func (s *CirculationService) CreateBooking(dto CreateBookingDTO) (*model.Booking
 	if err != nil {
 		return nil, err
 	}
+
+	if booking.Status == "returned" {
+		s.createBookingNotification(
+			config.DB,
+			&booking,
+			"returned",
+			"Buku Berhasil Dikembalikan",
+			fmt.Sprintf("Pengembalian buku \"%s\" (No. Resi: %s) telah dicatat oleh petugas perpustakaan. Terima kasih.", booking.Book.Title, booking.ReceiptNumber),
+		)
+	}
+
 	return &booking, nil
 }
 
@@ -192,6 +203,17 @@ func (s *CirculationService) ToggleReturnStatus(bookingID uint) (*model.Booking,
 	if err != nil {
 		return nil, err
 	}
+
+	if booking.Status == "returned" {
+		s.createBookingNotification(
+			config.DB,
+			&booking,
+			"returned",
+			"Buku Berhasil Dikembalikan",
+			fmt.Sprintf("Pengembalian buku \"%s\" (No. Resi: %s) telah dicatat oleh petugas perpustakaan. Terima kasih.", booking.Book.Title, booking.ReceiptNumber),
+		)
+	}
+
 	return &booking, nil
 }
 
@@ -232,33 +254,18 @@ func (s *CirculationService) SendReminder(bookingID uint) (map[string]interface{
 	emailSent := false
 	var emailErr string
 	if booking.BorrowerEmail != "" {
-		smtpHost := os.Getenv("SMTP_HOST")
-		smtpPort := os.Getenv("SMTP_PORT")
-		smtpUser := os.Getenv("SMTP_USER")
-		smtpPass := os.Getenv("SMTP_PASSWORD")
-
-		if smtpHost != "" && smtpPass != "app_password_here" && smtpPass != "" {
-			auth := smtp.PlainAuth("", smtpUser, smtpPass, smtpHost)
-			to := []string{booking.BorrowerEmail}
-			subject := fmt.Sprintf("Teguran Pengembalian Pustaka: %s - BPK RI Perwakilan Lampung", booking.Book.Title)
-			msg := []byte(fmt.Sprintf(
-				"From: %s\r\nTo: %s\r\nSubject: %s\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s",
-				smtpUser, booking.BorrowerEmail, subject, waText,
-			))
-			err := smtp.SendMail(smtpHost+":"+smtpPort, auth, smtpUser, to, msg)
-			if err != nil {
-				emailErr = err.Error()
-				log.Printf("[SMTP] Gagal mengirim email ke %s: %v", booking.BorrowerEmail, err)
-			} else {
-				emailSent = true
-				log.Printf("[SMTP] Email teguran resmi berhasil dikirim ke %s", booking.BorrowerEmail)
-			}
-		} else {
-			// Simulasi pengiriman di mode lokal
-			emailSent = true
-			log.Printf("[Notification Simulation] Email teguran disiapkan untuk: %s", booking.BorrowerEmail)
-		}
+		subject := fmt.Sprintf("Teguran Pengembalian Pustaka: %s - BPK RI Perwakilan Lampung", booking.Book.Title)
+		emailSent, emailErr = sendReminderEmail(booking.BorrowerEmail, subject, waText)
 	}
+
+	// Simpan juga ke kotak masuk notifikasi APK untuk pengguna internal
+	s.createBookingNotification(
+		config.DB,
+		&booking,
+		"manual",
+		fmt.Sprintf("Pengingat Pengembalian: %s", booking.Book.Title),
+		waText,
+	)
 
 	// Update timestamp pengiriman pengingat di database
 	booking.ReminderSentAt = &now
@@ -273,6 +280,258 @@ func (s *CirculationService) SendReminder(bookingID uint) (map[string]interface{
 		"email_error":   emailErr,
 		"message":       fmt.Sprintf("Peringatan pengembalian buku untuk %s telah disiapkan.", booking.BorrowerName),
 	}, nil
+}
+
+// ProcessAutoReminders memeriksa peminjaman aktif dan mengirim pengingat H-3, H-1, dan terlambat (overdue)
+// via Email SMTP serta menyimpannya ke kotak masuk notifikasi APK pengguna internal.
+func (s *CirculationService) ProcessAutoReminders() (map[string]interface{}, error) {
+	db := config.DB
+	var bookings []model.Booking
+	if err := db.Preload("Book").
+		Where("status IN ? AND return_date IS NULL", []string{"borrowed", "overdue"}).
+		Find(&bookings).Error; err != nil {
+		return nil, err
+	}
+
+	wib := time.FixedZone("WIB", 7*3600)
+	now := time.Now().In(wib)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, wib)
+
+	stats := map[string]int{
+		"checked":               len(bookings),
+		"sent_h3":               0,
+		"sent_h1":               0,
+		"sent_overdue":          0,
+		"emails_sent":           0,
+		"notifications_created": 0,
+	}
+
+	for i := range bookings {
+		b := &bookings[i]
+		dueWIB := b.DueDate.In(wib)
+		dueDay := time.Date(dueWIB.Year(), dueWIB.Month(), dueWIB.Day(), 0, 0, 0, 0, wib)
+		daysLeft := int(dueDay.Sub(today).Hours() / 24)
+
+		var stage string
+		if daysLeft < 0 {
+			stage = "overdue"
+			if b.Status == "borrowed" {
+				b.Status = "overdue"
+				_ = db.Model(b).Update("status", "overdue").Error
+			}
+		} else if daysLeft <= 1 {
+			stage = "h1"
+		} else if daysLeft <= 3 {
+			stage = "h3"
+		} else {
+			continue
+		}
+
+		// Hindari duplikasi pengiriman pada tahap pengingat yang sama
+		if b.LastReminderStage == stage {
+			continue
+		}
+
+		subject, title, body := buildStageReminderContent(b, stage, daysLeft)
+
+		if b.BorrowerEmail != "" {
+			ok, _ := sendReminderEmail(b.BorrowerEmail, subject, body)
+			if ok {
+				stats["emails_sent"]++
+			}
+		}
+
+		if s.createBookingNotification(db, b, stage, title, body) {
+			stats["notifications_created"]++
+		}
+
+		sentAt := time.Now()
+		_ = db.Model(b).Updates(map[string]interface{}{
+			"reminder_sent_at":    &sentAt,
+			"last_reminder_stage": stage,
+		}).Error
+
+		switch stage {
+		case "h3":
+			stats["sent_h3"]++
+		case "h1":
+			stats["sent_h1"]++
+		case "overdue":
+			stats["sent_overdue"]++
+		}
+	}
+
+	return map[string]interface{}{
+		"checked":               stats["checked"],
+		"sent_h3":               stats["sent_h3"],
+		"sent_h1":               stats["sent_h1"],
+		"sent_overdue":          stats["sent_overdue"],
+		"emails_sent":           stats["emails_sent"],
+		"notifications_created": stats["notifications_created"],
+		"processed_at":          now.Format(time.RFC3339),
+	}, nil
+}
+
+// SyncUserBookingNotifications memastikan pengingat H-3/H-1/overdue untuk peminjaman aktif
+// milik pengguna sudah masuk ke tabel notifications (berguna di mode lokal maupun sebelum cron berjalan).
+func (s *CirculationService) SyncUserBookingNotifications(userID uint, userEmail string) {
+	db := config.DB
+	var bookings []model.Booking
+	query := db.Preload("Book").Where("status IN ? AND return_date IS NULL", []string{"borrowed", "overdue"})
+	if userID > 0 && strings.TrimSpace(userEmail) != "" {
+		query = query.Where("user_id = ? OR LOWER(borrower_email) = LOWER(?)", userID, strings.TrimSpace(userEmail))
+	} else if userID > 0 {
+		query = query.Where("user_id = ?", userID)
+	} else if strings.TrimSpace(userEmail) != "" {
+		query = query.Where("LOWER(borrower_email) = LOWER(?)", strings.TrimSpace(userEmail))
+	} else {
+		return
+	}
+
+	if err := query.Find(&bookings).Error; err != nil {
+		return
+	}
+
+	wib := time.FixedZone("WIB", 7*3600)
+	now := time.Now().In(wib)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, wib)
+
+	for i := range bookings {
+		b := &bookings[i]
+		dueWIB := b.DueDate.In(wib)
+		dueDay := time.Date(dueWIB.Year(), dueWIB.Month(), dueWIB.Day(), 0, 0, 0, 0, wib)
+		daysLeft := int(dueDay.Sub(today).Hours() / 24)
+
+		var stage string
+		if daysLeft < 0 {
+			stage = "overdue"
+			if b.Status == "borrowed" {
+				b.Status = "overdue"
+				_ = db.Model(b).Update("status", "overdue").Error
+			}
+		} else if daysLeft <= 1 {
+			stage = "h1"
+		} else if daysLeft <= 3 {
+			stage = "h3"
+		} else {
+			continue
+		}
+
+		_, title, body := buildStageReminderContent(b, stage, daysLeft)
+		targetUID := userID
+		if targetUID == 0 && b.UserID != nil {
+			targetUID = *b.UserID
+		}
+		if targetUID > 0 {
+			var existingCount int64
+			db.Model(&model.Notification{}).
+				Where("user_id = ? AND booking_id = ? AND reminder_stage = ?", targetUID, b.ID, stage).
+				Count(&existingCount)
+			if existingCount == 0 {
+				_ = db.Create(&model.Notification{
+					UserID:        targetUID,
+					BookingID:     &b.ID,
+					ReminderStage: stage,
+					Title:         title,
+					Message:       body,
+					IsRead:        false,
+				}).Error
+			}
+		}
+	}
+}
+
+func buildStageReminderContent(b *model.Booking, stage string, daysLeft int) (string, string, string) {
+	dueStr := b.DueDate.Format("02 Jan 2006")
+	var subject, title, statusLine string
+
+	switch stage {
+	case "h3":
+		subject = fmt.Sprintf("[Pengingat H-%d] Pengembalian Buku: %s - BPK RI Lampung", daysLeft, b.Book.Title)
+		title = fmt.Sprintf("Pengingat H-%d: Jatuh Tempo %s", daysLeft, dueStr)
+		statusLine = fmt.Sprintf("masa peminjaman tinggal %d hari lagi (jatuh tempo pada %s)", daysLeft, dueStr)
+	case "h1":
+		if daysLeft <= 0 {
+			subject = fmt.Sprintf("[Jatuh Tempo Hari Ini] Pengembalian Buku: %s - BPK RI Lampung", b.Book.Title)
+			title = "Jatuh Tempo Hari Ini"
+			statusLine = fmt.Sprintf("jatuh tempo pengembalian adalah hari ini (%s)", dueStr)
+		} else {
+			subject = fmt.Sprintf("[Pengingat H-1] Pengembalian Buku Besok: %s - BPK RI Lampung", b.Book.Title)
+			title = fmt.Sprintf("Pengingat H-1: Jatuh Tempo Besok (%s)", dueStr)
+			statusLine = fmt.Sprintf("masa peminjaman berakhir besok (sisa 1 hari, jatuh tempo pada %s)", dueStr)
+		}
+	default:
+		daysLate := -daysLeft
+		subject = fmt.Sprintf("[Terlambat %d Hari] Anda Melewati Masa Peminjaman: %s", daysLate, b.Book.Title)
+		title = fmt.Sprintf("Melewati Masa Peminjaman (%d Hari)", daysLate)
+		statusLine = fmt.Sprintf("Anda sudah melewati masa peminjaman 21 hari (terlambat %d hari sejak %s)", daysLate, dueStr)
+	}
+
+	body := fmt.Sprintf(
+		"Yth. Bapak/Ibu %s,\n\nKami dari Perpustakaan BPK RI Perwakilan Provinsi Lampung menginformasikan bahwa peminjaman buku:\n\nJudul: %s\nKode Buku: %s\nNo. Resi: %s\n\nSaat ini %s.\n\nMohon kesediaannya untuk segera mengembalikan buku fisik tersebut ke ruang perpustakaan atau menghubungi petugas sirkulasi kami.\n\nTerima kasih atas kerja samanya.\n\nSubbagian Humas & Perpustakaan BPK RI Perwakilan Lampung",
+		b.BorrowerName, b.Book.Title, b.Book.BmnCode, b.ReceiptNumber, statusLine,
+	)
+	return subject, title, body
+}
+
+func sendReminderEmail(toEmail, subject, body string) (bool, string) {
+	smtpHost := os.Getenv("SMTP_HOST")
+	smtpPort := os.Getenv("SMTP_PORT")
+	smtpUser := os.Getenv("SMTP_USER")
+	smtpPass := os.Getenv("SMTP_PASSWORD")
+
+	if smtpHost != "" && smtpPass != "app_password_here" && smtpPass != "" {
+		auth := smtp.PlainAuth("", smtpUser, smtpPass, smtpHost)
+		to := []string{toEmail}
+		msg := []byte(fmt.Sprintf(
+			"From: %s\r\nTo: %s\r\nSubject: %s\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s",
+			smtpUser, toEmail, subject, body,
+		))
+		if err := smtp.SendMail(smtpHost+":"+smtpPort, auth, smtpUser, to, msg); err != nil {
+			log.Printf("[SMTP] Gagal mengirim email ke %s: %v", toEmail, err)
+			return false, err.Error()
+		}
+		log.Printf("[SMTP] Email pengingat berhasil dikirim ke %s", toEmail)
+		return true, ""
+	}
+
+	log.Printf("[Notification Simulation] Email pengingat disiapkan untuk: %s (%s)", toEmail, subject)
+	return true, ""
+}
+
+func (s *CirculationService) createBookingNotification(db *gorm.DB, b *model.Booking, stage, title, message string) bool {
+	userID := b.UserID
+	if userID == nil && strings.TrimSpace(b.BorrowerEmail) != "" {
+		var u model.User
+		if err := db.Select("id").Where("LOWER(email) = LOWER(?)", strings.TrimSpace(b.BorrowerEmail)).First(&u).Error; err == nil {
+			userID = &u.ID
+		}
+	}
+	if userID == nil {
+		return false
+	}
+
+	var existingCount int64
+	db.Model(&model.Notification{}).
+		Where("user_id = ? AND booking_id = ? AND reminder_stage = ?", *userID, b.ID, stage).
+		Count(&existingCount)
+	if existingCount > 0 && stage != "manual" && stage != "returned" {
+		return false
+	}
+
+	notif := model.Notification{
+		UserID:        *userID,
+		BookingID:     &b.ID,
+		ReminderStage: stage,
+		Title:         title,
+		Message:       message,
+		IsRead:        false,
+	}
+	if err := db.Create(&notif).Error; err != nil {
+		log.Printf("[Notification] Gagal menyimpan notifikasi user %d: %v", *userID, err)
+		return false
+	}
+	return true
 }
 
 // GenerateReceiptHTML membuat dokumen Surat Tanda Terima Peminjaman resmi berformat cetak A4

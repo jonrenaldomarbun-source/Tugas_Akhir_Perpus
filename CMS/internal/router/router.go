@@ -160,6 +160,7 @@ func SetupRouter() *gin.Engine {
 
 		bookingHandler := handler.NewBookingHandler()
 		visitHandler := handler.NewVisitHandler()
+		notificationHandler := handler.NewNotificationHandler()
 
 		// Endpoint terproteksi untuk profil pengguna aktif (JWT access token)
 		userProtected := api.Group("")
@@ -168,6 +169,9 @@ func SetupRouter() *gin.Engine {
 			userProtected.GET("/me", userAuthHandler.Me)
 			userProtected.GET("/bookings/my", bookingHandler.MyBookings)
 			userProtected.GET("/visits/my", visitHandler.MyVisits)
+			userProtected.GET("/notifications", notificationHandler.ListMyNotifications)
+			userProtected.POST("/notifications/:id/read", notificationHandler.MarkAsRead)
+			userProtected.POST("/notifications/read-all", notificationHandler.MarkAllAsRead)
 
 			// Manajemen biometrik wajah khusus pengguna internal (perlu sesi login valid)
 			faceProtected := userProtected.Group("/me/face")
@@ -243,6 +247,10 @@ func SetupRouter() *gin.Engine {
 				"data":    click,
 			})
 		})
+
+		// Endpoint Cron Otomatis (Vercel Cron Jobs harian untuk pengingat H-3, H-1, & Terlambat)
+		api.GET("/cron/reminders", notificationHandler.RunAutoReminders)
+		api.POST("/cron/reminders", notificationHandler.RunAutoReminders)
 
 		// -------------------------------------------------------------
 		// PROTECTED OPERASIONAL CMS (JWT ADMIN PUSTAKAWAN REQUIRED)
