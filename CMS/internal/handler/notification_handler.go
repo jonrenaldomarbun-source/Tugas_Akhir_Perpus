@@ -114,6 +114,10 @@ func (h *NotificationHandler) MarkAllAsRead(c *gin.Context) {
 // RunAutoReminders menjalankan pengecekan otomatis H-3, H-1, dan terlambat (untuk Vercel Cron / Admin)
 func (h *NotificationHandler) RunAutoReminders(c *gin.Context) {
 	cronSecret := strings.TrimSpace(os.Getenv("CRON_SECRET"))
+	if config.AppConfig.AppEnv == "production" && cronSecret == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": "CRON_SECRET belum dikonfigurasi"})
+		return
+	}
 	if cronSecret != "" {
 		authHeader := strings.TrimSpace(c.GetHeader("Authorization"))
 		querySecret := strings.TrimSpace(c.Query("secret"))

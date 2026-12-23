@@ -60,6 +60,15 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	// Pastikan hanya akun admin atau pustakawan yang dapat masuk ke CMS
+	if user.Role != "admin" && user.Role != "librarian" {
+		c.JSON(http.StatusForbidden, gin.H{
+			"status":  "error",
+			"message": "Akses ditolak: hanya akun administrator atau pustakawan yang dapat masuk ke CMS",
+		})
+		return
+	}
+
 	// Buat token JWT
 	token, err := middleware.GenerateToken(&user)
 	if err != nil {
@@ -71,7 +80,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	// Pasang Cookie HTTP-Only untuk Web CMS
-	c.SetCookie("lion_jwt", token, 86400, "/", "", false, true)
+	isProd := config.AppConfig.AppEnv == "production"
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie("lion_jwt", token, 86400, "/", "", isProd, true)
 
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
@@ -175,7 +186,9 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 
 // Logout mengakhiri sesi login dan menghapus cookie
 func (h *AuthHandler) Logout(c *gin.Context) {
-	c.SetCookie("lion_jwt", "", -1, "/", "", false, true)
+	isProd := config.AppConfig.AppEnv == "production"
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie("lion_jwt", "", -1, "/", "", isProd, true)
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
 		"message": "Sesi login berhasil diakhiri",

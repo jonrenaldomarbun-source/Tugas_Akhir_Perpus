@@ -87,13 +87,29 @@ func (h *VisitHandler) Create(c *gin.Context) {
 		visitDateStr = strings.TrimSpace(c.PostForm("visit_date"))
 		total, _ = strconv.Atoi(c.PostForm("total_visitor"))
 
-		// Handle Upload Surat PDF
+		// Handle Upload Surat PDF / Gambar (dengan validasi ekstensi & ukuran maksimal 4 MB)
 		file, err := c.FormFile("visit_letter")
 		if err == nil && file != nil {
+			ext := strings.ToLower(filepath.Ext(file.Filename))
+			if ext != ".pdf" && ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
+				c.JSON(http.StatusBadRequest, gin.H{
+					"status":  "error",
+					"message": "Format surat kunjungan harus berupa PDF, JPG, atau PNG",
+				})
+				return
+			}
+			const maxLetterSize = 4 << 20 // 4 MB
+			if file.Size > maxLetterSize {
+				c.JSON(http.StatusBadRequest, gin.H{
+					"status":  "error",
+					"message": "Ukuran berkas surat kunjungan maksimal 4 MB",
+				})
+				return
+			}
 			uploadDir := "./web/static/uploads/letters"
 			_ = os.MkdirAll(uploadDir, 0755)
 
-			filename := fmt.Sprintf("surat_%d_%s", time.Now().UnixNano(), filepath.Base(file.Filename))
+			filename := fmt.Sprintf("surat_%d%s", time.Now().UnixNano(), ext)
 			dst := filepath.Join(uploadDir, filename)
 			if err := c.SaveUploadedFile(file, dst); err == nil {
 				letterPath = "/assets/uploads/letters/" + filename

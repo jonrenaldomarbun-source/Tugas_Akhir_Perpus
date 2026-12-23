@@ -203,16 +203,16 @@ func SetupRouter() *gin.Engine {
 		api.GET("/collections", digitalHandler.List)
 
 		// Presensi Kehadiran Pengunjung Mandiri (Internal / Eksternal)
-		api.POST("/attendances", attendanceHandler.Create)
+		api.POST("/attendances", rateLimiter.Limit(), attendanceHandler.Create)
 
 		// Booking Peminjaman Buku Mandiri (Aturan 21 Hari & Validasi Stok)
-		api.POST("/bookings", bookingHandler.Create)
+		api.POST("/bookings", rateLimiter.Limit(), bookingHandler.Create)
 
 		// Pengajuan Rencana Jadwal Kunjungan Kedinasan
-		api.POST("/visits", visitHandler.Create)
+		api.POST("/visits", rateLimiter.Limit(), visitHandler.Create)
 
 		// Survei Kepuasan & Rating Pemustaka 5-Emoji (IKP)
-		api.POST("/surveys", surveyHandler.Create)
+		api.POST("/surveys", rateLimiter.Limit(), surveyHandler.Create)
 
 		// Pelacakan Statistik Klik Kartu Informasi Eksternal
 		api.POST("/track-click", func(c *gin.Context) {
@@ -256,7 +256,7 @@ func SetupRouter() *gin.Engine {
 		// PROTECTED OPERASIONAL CMS (JWT ADMIN PUSTAKAWAN REQUIRED)
 		// -------------------------------------------------------------
 		protected := api.Group("")
-		protected.Use(middleware.JWTMiddleware())
+		protected.Use(middleware.JWTMiddleware(), middleware.AdminOnlyMiddleware())
 		{
 			// Modul 1: Dashboard Analytics
 			protected.GET("/dashboard/metrics", dashboardHandler.GetMetrics)
