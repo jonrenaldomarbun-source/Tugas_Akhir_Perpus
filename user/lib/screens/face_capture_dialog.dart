@@ -54,11 +54,17 @@ class _FaceCaptureDialogState extends State<FaceCaptureDialog> {
 
       final ctrl = CameraController(
         frontCam,
-        ResolutionPreset.medium,
+        ResolutionPreset.high,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
       await ctrl.initialize();
+      try {
+        await ctrl.setZoomLevel(1.0);
+      } catch (_) {}
+      try {
+        await ctrl.setFocusMode(FocusMode.auto);
+      } catch (_) {}
       if (!mounted) {
         await ctrl.dispose();
         return;
@@ -180,7 +186,18 @@ class _FaceCaptureDialogState extends State<FaceCaptureDialog> {
                             : Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  CameraPreview(_controller!),
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      return FittedBox(
+                                        fit: BoxFit.cover,
+                                        clipBehavior: Clip.hardEdge,
+                                        child: SizedBox(
+                                          width: constraints.maxWidth,
+                                          child: CameraPreview(_controller!),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                   // Panduan oval posisi wajah
                                   Center(
                                     child: Container(
