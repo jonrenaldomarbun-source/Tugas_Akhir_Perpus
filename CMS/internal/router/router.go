@@ -287,6 +287,7 @@ func SetupRouter() *gin.Engine {
 				visits.GET("", visitHandler.List)
 				visits.PATCH("/:id/confirm", visitHandler.Confirm)
 				visits.PATCH("/:id/reject", visitHandler.Reject)
+				visits.GET("/:id/letter", visitHandler.GetLetter)
 				visits.DELETE("/:id", visitHandler.Delete)
 				visits.GET("/export", visitHandler.Export)
 			}

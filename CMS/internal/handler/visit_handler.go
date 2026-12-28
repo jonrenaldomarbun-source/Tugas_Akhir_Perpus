@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"os"
@@ -372,6 +373,153 @@ func (h *VisitHandler) Delete(c *gin.Context) {
 		"status":  "success",
 		"message": "Agenda kunjungan berhasil dihapus dari database.",
 	})
+}
+
+// GetLetter mencetak Surat Permohonan Kunjungan Kedinasan berformat cetak A4
+func (h *VisitHandler) GetLetter(c *gin.Context) {
+	idParam := c.Param("id")
+	id, err := strconv.ParseUint(idParam, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID kunjungan tidak valid"})
+		return
+	}
+
+	var visit model.VisitReservation
+	if err := config.DB.First(&visit, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Data kunjungan tidak ditemukan"})
+		return
+	}
+
+	format := c.DefaultQuery("format", "html")
+	if format == "json" {
+		c.JSON(http.StatusOK, gin.H{"status": "success", "data": visit})
+		return
+	}
+
+	instansi := html.EscapeString(visit.InstitutionName)
+	if instansi == "" {
+		instansi = "INSTANSI PEMOHON"
+	}
+	purpose := html.EscapeString(visit.Purpose)
+	if purpose == "" {
+		purpose = "Riset/Studi Banding"
+	}
+	timeSlot := html.EscapeString(visit.TimeSlot)
+	if timeSlot == "" {
+		timeSlot = "09:00 WIB"
+	}
+	room := html.EscapeString(visit.RoomLocation)
+	if room == "" {
+		room = "Ruang Baca LION"
+	}
+	pic := html.EscapeString(visit.PersonInCharge)
+	if pic == "" {
+		pic = "-"
+	}
+
+	jadwalStr := fmt.Sprintf("%s (%s)", visit.VisitDate.Format("02 January 2006"), timeSlot)
+	nomorAgenda := fmt.Sprintf("REG-KNJ/%d/BPK-LPG/2026", visit.ID)
+	ttd := fmt.Sprintf("%s (%s)", pic, instansi)
+
+	letterHTML := fmt.Sprintf(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Surat Permohonan Kunjungan Kedinasan • %s</title>
+  <style>
+    @page { size: A4 portrait; margin: 15mm; }
+    body { font-family: 'Times New Roman', serif; color: #111; line-height: 1.25; margin: 0; padding: 16px; }
+    .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 18px; }
+    .header h2 { font-size: 15pt; margin: 0; text-transform: uppercase; font-weight: bold; }
+    .header p { font-size: 10.5pt; margin: 4px 0 2px 0; }
+    .header span { font-size: 9.5pt; font-family: monospace; color: #555; }
+    .recipient { margin-bottom: 14px; font-size: 11pt; }
+    .body-text { text-align: justify; margin: 10px 0; font-size: 11pt; }
+    .info-box { border: 1px solid #bbb; background: #fdfdfd; padding: 10px 14px; margin: 14px 0; border-radius: 6px; }
+    .info-table { width: 100%%; border-collapse: collapse; font-size: 10.5pt; }
+    .info-table td { padding: 4px 4px; vertical-align: top; }
+    .info-table td.label { width: 32%%; font-weight: bold; color: #333; }
+    .info-table td.colon { width: 3%%; text-align: center; }
+    .sign-box { width: 100%%; margin-top: 32px; text-align: right; font-size: 11pt; page-break-inside: avoid; }
+    .sign-box .role { color: #333; margin-bottom: 48px; }
+    .sign-box .name { font-weight: bold; border-bottom: 1px solid #111; display: inline-block; padding-bottom: 2px; }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom: 16px; text-align: right;">
+    <button onclick="window.print()" style="padding: 8px 18px; background: #800000; color: #fff; font-weight: bold; border: none; border-radius: 6px; cursor: pointer;">
+      🖨️ Cetak Surat A4
+    </button>
+  </div>
+
+  <div class="header">
+    <h2>%s</h2>
+    <p>Perihal: Permohonan Kunjungan &amp; Audiensi Perpustakaan - %s</p>
+    <span>Nomor Agenda: %s</span>
+  </div>
+
+  <div class="recipient">
+    Kepada Yth.<br>
+    <strong>Kepala BPK RI Perwakilan Provinsi Lampung</strong><br>
+    c.q. Pengelola Perpustakaan LION<br>
+    di Bandar Lampung
+  </div>
+
+  <p class="body-text">
+    Dengan hormat, sehubungan dengan program penguatan literasi akuntabilitas pengelolaan keuangan dan riset tata kelola perpustakaan digital, kami bermaksud mengajukan permohonan kunjungan audiensi kedinasan yang direncanakan pada:
+  </p>
+
+  <div class="info-box">
+    <table class="info-table">
+      <tr>
+        <td class="label">Tanggal &amp; Waktu</td>
+        <td class="colon">:</td>
+        <td><strong>%s</strong></td>
+      </tr>
+      <tr>
+        <td class="label">Lokasi / Ruangan</td>
+        <td class="colon">:</td>
+        <td><strong>%s</strong></td>
+      </tr>
+      <tr>
+        <td class="label">Penanggung Jawab</td>
+        <td class="colon">:</td>
+        <td><strong>%s</strong></td>
+      </tr>
+      <tr>
+        <td class="label">Keperluan</td>
+        <td class="colon">:</td>
+        <td><strong>%s</strong></td>
+      </tr>
+    </table>
+  </div>
+
+  <p class="body-text">
+    Demikian surat permohonan kunjungan ini kami sampaikan, atas perhatian dan kerja sama yang baik kami haturkan terima kasih.
+  </p>
+
+  <div class="sign-box">
+    <div class="role">Tertanda Penanggung Jawab Pemohon,</div>
+    <div class="name">%s</div>
+  </div>
+</body>
+</html>`,
+		nomorAgenda,
+		instansi,
+		purpose,
+		nomorAgenda,
+		jadwalStr,
+		room,
+		pic,
+		purpose,
+		ttd,
+	)
+
+	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(letterHTML))
 }
 
 // Export mengunduh agenda kunjungan ke format Excel (.xlsx)

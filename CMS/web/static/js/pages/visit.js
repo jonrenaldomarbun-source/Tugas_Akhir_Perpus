@@ -142,9 +142,12 @@ export async function verifyVisit(id) {
   }
 }
 
+let currentVisitLetterId = null;
+
 export function viewVisitLetter(id) {
   const v = state.cachedVisits.find((item) => item.id === id);
   if (!v) return;
+  currentVisitLetterId = v.id;
 
   const instansiEl = document.getElementById('suratModalInstansi');
   const perihalEl = document.getElementById('suratModalPerihal');
@@ -168,6 +171,11 @@ export function viewVisitLetter(id) {
   if (ttdEl) ttdEl.textContent = `${v.person_in_charge || 'Penanggung Jawab'} (${v.institution_name || 'Instansi'})`;
 
   toggleModal('modalLihatSuratKunjungan', true);
+}
+
+export function printVisitLetterA4() {
+  if (!currentVisitLetterId) return;
+  window.open(`/api/v1/visits/${currentVisitLetterId}/letter?format=html`, '_blank');
 }
 
 export async function rejectVisit(id) {
