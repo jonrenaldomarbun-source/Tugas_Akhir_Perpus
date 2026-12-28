@@ -549,23 +549,23 @@ func (s *CirculationService) GenerateReceiptHTML(booking *model.Booking) string 
   <meta charset="utf-8">
   <title>Surat Tanda Terima Peminjaman • %s</title>
   <style>
-    @page { size: A4 portrait; margin: 20mm; }
-    body { font-family: 'Times New Roman', serif; color: #111; line-height: 1.5; margin: 0; padding: 20px; }
-    .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 24px; }
-    .header h2 { font-size: 16pt; margin: 0; text-transform: uppercase; font-weight: bold; }
-    .header h3 { font-size: 14pt; margin: 4px 0; font-weight: bold; }
-    .header p { font-size: 10pt; margin: 2px 0; font-style: italic; }
-    .title-box { text-align: center; margin-bottom: 24px; }
-    .title-box h4 { font-size: 13pt; text-decoration: underline; margin: 0; text-transform: uppercase; }
+    @page { size: A4 portrait; margin: 15mm; }
+    body { font-family: 'Times New Roman', serif; color: #111; line-height: 1; margin: 0; padding: 12px; }
+    .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 14px; }
+    .header h2 { font-size: 15pt; margin: 0; text-transform: uppercase; font-weight: bold; }
+    .header h3 { font-size: 13pt; margin: 3px 0; font-weight: bold; }
+    .header p { font-size: 9.5pt; margin: 2px 0; font-style: italic; }
+    .title-box { text-align: center; margin-bottom: 14px; }
+    .title-box h4 { font-size: 12.5pt; text-decoration: underline; margin: 0 0 4px 0; text-transform: uppercase; }
     .title-box span { font-size: 10pt; font-family: monospace; }
-    .content-table { width: 100%%; border-collapse: collapse; margin-bottom: 24px; font-size: 11pt; }
-    .content-table td { padding: 6px 4px; vertical-align: top; }
+    .content-table { width: 100%%; border-collapse: collapse; margin-bottom: 14px; font-size: 10.5pt; }
+    .content-table td { padding: 4px 4px; vertical-align: top; }
     .content-table td.label { width: 32%%; font-weight: bold; }
     .content-table td.colon { width: 3%%; text-align: center; }
-    .rule-box { border: 1px solid #777; background: #fdfdfd; padding: 12px; font-size: 9.5pt; margin-bottom: 30px; }
-    .sign-table { width: 100%%; margin-top: 40px; font-size: 11pt; }
+    .rule-box { border: 1px solid #777; background: #fdfdfd; padding: 8px 10px; font-size: 9pt; margin-bottom: 16px; line-height: 1.15; }
+    .sign-table { width: 100%%; margin-top: 18px; font-size: 10.5pt; page-break-inside: avoid; }
     .sign-table td { width: 50%%; text-align: center; vertical-align: top; }
-    .stamp-badge { display: inline-block; border: 2px solid #800000; color: #800000; padding: 4px 12px; font-weight: bold; text-transform: uppercase; border-radius: 4px; font-size: 9pt; margin-top: 8px; }
+    .stamp-badge { display: inline-block; border: 2px solid #800000; color: #800000; padding: 3px 10px; font-weight: bold; text-transform: uppercase; border-radius: 4px; font-size: 8.5pt; margin-top: 6px; margin-bottom: 4px; }
     @media print {
       body { padding: 0; }
       .no-print { display: none; }
@@ -651,12 +651,12 @@ func (s *CirculationService) GenerateReceiptHTML(booking *model.Booking) string 
   <table class="sign-table">
     <tr>
       <td>
-        Peminjam / Pemustaka,<br><br><br><br><br>
+        Peminjam / Pemustaka,<br><br><br>
         <strong>(%s)</strong>
       </td>
       <td>
         Bandar Lampung, %s<br>
-        Petugas Pustakawan BPK RI,<br><br><br><br>
+        Petugas Pustakawan BPK RI,<br><br>
         <span class="stamp-badge">TERVERIFIKASI SISTEM LION</span><br>
         <strong>(Anton Sujarwo, S.Sos.)</strong><br>
         <small>NIP. 19880412 201101 1 003</small>

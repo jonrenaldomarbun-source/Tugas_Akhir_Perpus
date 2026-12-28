@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/auth_user_model.dart';
+import '../models/booking_model.dart';
 import '../models/visitor_model.dart';
 
 class SessionService {
@@ -94,5 +95,39 @@ class SessionService {
     await prefs.remove(_keyRefreshToken);
     await prefs.remove(_keyAuthUser);
     await prefs.remove(_keyVisitor);
+  }
+
+  // =============================================
+  // Cache Lokal Riwayat Booking per Pengguna
+  // =============================================
+
+  static String _bookingCacheKey(String userKey) {
+    final normalized = userKey.trim().toLowerCase();
+    return 'lion_cached_bookings_${normalized.isEmpty ? 'default' : normalized}';
+  }
+
+  static Future<void> saveCachedBookings(
+    String userKey,
+    List<BookingModel> bookings,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(bookings.map((b) => b.toJson()).toList());
+    await prefs.setString(_bookingCacheKey(userKey), encoded);
+  }
+
+  static Future<List<BookingModel>> getCachedBookings(String userKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_bookingCacheKey(userKey));
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map<String, dynamic>>()
+            .map((item) => BookingModel.fromJson(item))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
   }
 }

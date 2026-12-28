@@ -27,7 +27,9 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
   }
 
   Future<void> _loadBookings() async {
-    setState(() => _isLoading = true);
+    if (_bookings.isEmpty) {
+      setState(() => _isLoading = true);
+    }
 
     final visitor = await SessionService.getVisitorSession();
     final authUser = await SessionService.getAuthUser();
@@ -37,13 +39,45 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
       _userName = authUser.name;
     }
 
-    final serverBookings = await ApiService.getMyBookings();
+    final userKey = (authUser?.email.isNotEmpty == true
+            ? authUser!.email
+            : visitor?.email ?? '')
+        .trim()
+        .toLowerCase();
+
+    final cachedBookings = await SessionService.getCachedBookings(userKey);
+    if (!mounted) return;
+    if (_bookings.isEmpty && cachedBookings.isNotEmpty) {
+      setState(() {
+        _bookings = cachedBookings;
+        _isLoading = false;
+      });
+    }
+
+    final result = await ApiService.fetchMyBookings();
     if (!mounted) return;
 
-    setState(() {
-      _bookings = serverBookings;
-      _isLoading = false;
-    });
+    if (result['success'] == true && result['data'] is List<BookingModel>) {
+      final serverBookings = result['data'] as List<BookingModel>;
+      await SessionService.saveCachedBookings(userKey, serverBookings);
+      if (!mounted) return;
+      setState(() {
+        _bookings = serverBookings;
+        _isLoading = false;
+      });
+    } else {
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _bookings.isNotEmpty
+                ? 'Gagal menyegarkan data dari server. Menampilkan riwayat tersimpan.'
+                : 'Gagal memuat riwayat booking dari server. Tarik ke bawah untuk coba lagi.',
+          ),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   List<BookingModel> get _filteredBookings {

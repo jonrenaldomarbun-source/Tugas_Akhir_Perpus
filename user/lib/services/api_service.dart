@@ -566,47 +566,69 @@ class ApiService {
     }
   }
 
-  /// Helper GET dengan Bearer token + auto-refresh jika 401
+  /// Helper GET dengan Bearer token + auto-refresh jika 401 + retry cold start
   static Future<http.Response?> _authorizedGet(String path) async {
-    var token = await SessionService.getAccessToken();
-    final headers = Map<String, String>.from(_headers);
-    if (token != null && token.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $token';
-    }
-
-    var response = await http
-        .get(Uri.parse('$baseUrl$path'), headers: headers)
-        .timeout(const Duration(seconds: 6));
-
-    if (response.statusCode == 401) {
-      final refreshed = await refreshAuthToken();
-      if (refreshed['success'] == true) {
-        token = await SessionService.getAccessToken();
+    for (int attempt = 0; attempt < 2; attempt++) {
+      try {
+        var token = await SessionService.getAccessToken();
+        final headers = Map<String, String>.from(_headers);
         if (token != null && token.isNotEmpty) {
           headers['Authorization'] = 'Bearer $token';
-          response = await http
-              .get(Uri.parse('$baseUrl$path'), headers: headers)
-              .timeout(const Duration(seconds: 6));
         }
+
+        var response = await http
+            .get(Uri.parse('$baseUrl$path'), headers: headers)
+            .timeout(const Duration(seconds: 20));
+
+        if (response.statusCode == 401) {
+          final refreshed = await refreshAuthToken();
+          if (refreshed['success'] == true) {
+            token = await SessionService.getAccessToken();
+            if (token != null && token.isNotEmpty) {
+              headers['Authorization'] = 'Bearer $token';
+              response = await http
+                  .get(Uri.parse('$baseUrl$path'), headers: headers)
+                  .timeout(const Duration(seconds: 20));
+            }
+          }
+        }
+        return response;
+      } catch (e) {
+        debugPrint('Error _authorizedGet($path) attempt ${attempt + 1}: $e');
+        if (attempt == 1) rethrow;
       }
     }
-    return response;
+    return null;
   }
 
-  /// Fetch user's own booking list from backend
-  static Future<List<BookingModel>> getMyBookings() async {
+  /// Fetch user's own booking list from backend with status info
+  static Future<Map<String, dynamic>> fetchMyBookings() async {
     try {
       final response = await _authorizedGet('/bookings/my');
       if (response != null && response.statusCode == 200) {
         final body = jsonDecode(response.body);
         final List data = body['data'] ?? [];
-        return data
+        final bookings = data
             .whereType<Map<String, dynamic>>()
             .map((item) => BookingModel.fromJson(item))
             .toList();
+        return {'success': true, 'data': bookings};
       }
+      return {
+        'success': false,
+        'message': 'Gagal memuat riwayat booking (HTTP ${response?.statusCode ?? '-'})',
+      };
     } catch (e) {
-      debugPrint('Error getMyBookings: $e');
+      debugPrint('Error fetchMyBookings: $e');
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
+  /// Fetch user's own booking list from backend
+  static Future<List<BookingModel>> getMyBookings() async {
+    final res = await fetchMyBookings();
+    if (res['success'] == true && res['data'] is List<BookingModel>) {
+      return res['data'] as List<BookingModel>;
     }
     return [];
   }

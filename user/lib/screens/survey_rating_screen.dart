@@ -453,7 +453,7 @@ class _SurveyRatingScreenState extends State<SurveyRatingScreen> {
               onPressed: _isSubmitting ? null : _directLogout,
               icon: const Icon(Icons.logout_rounded, size: 17, color: AppTheme.onSurfaceVariant),
               label: const Text(
-                'Langsung Keluar',
+                'Keluar',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.onSurface),
               ),
               style: OutlinedButton.styleFrom(

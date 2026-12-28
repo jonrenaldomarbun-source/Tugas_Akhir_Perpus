@@ -184,6 +184,26 @@ class BookingModel {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'booking_code': bookingCode,
+      'book_id': bookId,
+      'book_title': bookTitle,
+      'book_code': bookCode,
+      'book_author': bookAuthor,
+      'borrower_name': borrowerName,
+      'borrower_phone': borrowerPhone,
+      'borrower_email': borrowerEmail,
+      'borrow_date': borrowDate.toIso8601String(),
+      'due_date': dueDate.toIso8601String(),
+      'return_date': returnDate?.toIso8601String(),
+      'receipt_number': receiptNumber,
+      'status': rawStatus,
+      'notes': notes,
+    };
+  }
+
   /// Data contoh untuk memperlihatkan seluruh variasi status booking (Gambar 1.5.3)
   static List<BookingModel> sampleBookings({String borrowerName = 'Pegawai Demo BPK', String borrowerEmail = 'pegawai.demo@bpk.go.id'}) {
     final now = DateTime.now();
