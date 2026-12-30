@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"CMS/config"
@@ -26,7 +27,7 @@ func NewSurveyHandler() *SurveyHandler {
 type CreateSurveyRequest struct {
 	VisitorName  string `json:"visitor_name" binding:"required"`
 	VisitorType  string `json:"visitor_type"` // 'internal', 'external'
-	RatingEmoji  int    `json:"rating_emoji" binding:"required,min=1,max=5"`
+	RatingEmoji  int    `json:"rating_emoji" binding:"min=0,max=5"`
 	FeedbackText string `json:"feedback_text"`
 }
 
@@ -40,7 +41,7 @@ func (h *SurveyHandler) GetStatsAndList(c *gin.Context) {
 		return
 	}
 
-	total := int64(len(surveys))
+	var ratedTotal int64 = 0
 	counts := map[int]int64{1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
 	var totalScore int64 = 0
 
@@ -48,20 +49,21 @@ func (h *SurveyHandler) GetStatsAndList(c *gin.Context) {
 		if s.RatingEmoji >= 1 && s.RatingEmoji <= 5 {
 			counts[s.RatingEmoji]++
 			totalScore += int64(s.RatingEmoji)
+			ratedTotal++
 		}
 	}
 
 	var avgScore float64 = 0.0
-	if total > 0 {
-		avgScore = float64(totalScore) / float64(total)
+	if ratedTotal > 0 {
+		avgScore = float64(totalScore) / float64(ratedTotal)
 		avgScore = math.Round(avgScore*10) / 10
 	}
 
 	// Hitung persentase tiap emoji
 	percentages := map[int]int{1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
-	if total > 0 {
+	if ratedTotal > 0 {
 		for i := 1; i <= 5; i++ {
-			percentages[i] = int(math.Round(float64(counts[i]) / float64(total) * 100))
+			percentages[i] = int(math.Round(float64(counts[i]) / float64(ratedTotal) * 100))
 		}
 	}
 
@@ -69,7 +71,7 @@ func (h *SurveyHandler) GetStatsAndList(c *gin.Context) {
 		"status": "success",
 		"data":   surveys,
 		"stats": gin.H{
-			"total":       total,
+			"total":       ratedTotal,
 			"avg_score":   avgScore,
 			"counts":      counts,
 			"percentages": percentages,
@@ -83,7 +85,15 @@ func (h *SurveyHandler) Create(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
-			"message": "Validasi gagal: Nama pemustaka dan rating emoji (1-5) wajib diisi",
+			"message": "Validasi gagal: Nama pemustaka wajib diisi dan rating emoji harus 0-5",
+		})
+		return
+	}
+
+	if req.RatingEmoji == 0 && strings.TrimSpace(req.FeedbackText) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"status":  "error",
+			"message": "Validasi gagal: Rating emoji (1-5) atau saran feedback wajib diisi",
 		})
 		return
 	}

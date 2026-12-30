@@ -779,6 +779,11 @@ class ApiService {
     return submitSurvey(payload);
   }
 
+  /// Submit Feedback Saran Saja (tanpa rating emote)
+  static Future<Map<String, dynamic>> submitFeedback(String saran, {String? name, String? type}) async {
+    return submitRating(0, name: name, type: type, saran: saran);
+  }
+
   /// Submit Detailed Survey ke Go Backend
   static Future<Map<String, dynamic>> submitSurvey(Map<String, dynamic> data) async {
     try {

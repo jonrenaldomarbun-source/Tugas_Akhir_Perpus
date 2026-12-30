@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/auth_user_model.dart';
 import '../models/visitor_model.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/emote_rating_popup.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/video_player_dialog.dart';
 
@@ -16,7 +18,6 @@ import 'jadwal_kunjungan_screen.dart';
 import 'katalog_koleksi_screen.dart';
 import 'kunjungan_saya_screen.dart';
 import 'notifications_screen.dart';
-import 'survey_rating_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -98,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          _openSurveyRating();
+          _showExitAppPopup();
         }
       },
       child: Scaffold(
@@ -1123,6 +1124,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       subtitle: 'humastu.lampung@bpk.go.id',
                       onTap: () => _launchExternalUrl('mailto:humastu.lampung@bpk.go.id'),
                     ),
+                    const Divider(height: 1, color: AppTheme.surfaceHigh),
+                    _buildAccountTile(
+                      icon: Icons.feedback_outlined,
+                      title: 'Feedback',
+                      subtitle: 'Kirim saran dari pengguna mobile',
+                      onTap: _openFeedbackDialog,
+                    ),
                   ],
                 ),
               ),
@@ -1132,7 +1140,7 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _openSurveyRating,
+                  onPressed: _showLogoutPopup,
                   icon: const Icon(Icons.logout_rounded, color: AppTheme.tertiaryFixed),
                   label: const Text('Keluar'),
                   style: ElevatedButton.styleFrom(
@@ -1188,13 +1196,138 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openSurveyRating() {
-    Navigator.push(
+  void _showExitAppPopup() {
+    EmoteRatingPopup.show(
       context,
-      MaterialPageRoute(
-        builder: (_) => SurveyRatingScreen(onResetSession: _loadVisitorSession),
-      ),
+      visitorName: _displayName,
+      visitorType: _displayType,
+      actionLabel: 'Tutup Aplikasi',
+      onComplete: () async {
+        await SystemNavigator.pop();
+      },
     );
+  }
+
+  void _showLogoutPopup() {
+    EmoteRatingPopup.show(
+      context,
+      visitorName: _displayName,
+      visitorType: _displayType,
+      actionLabel: 'Keluar',
+      onComplete: _performLogout,
+    );
+  }
+
+  Future<void> _performLogout() async {
+    await ApiService.logoutUser();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthScreen()),
+      (route) => false,
+    );
+  }
+
+  void _openFeedbackDialog() {
+    final saranCtrl = TextEditingController();
+    bool isSending = false;
+
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.65),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text(
+            'Feedback',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.onSurface),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Saran atau masukan Anda membantu kami meningkatkan layanan mobile.',
+                style: TextStyle(fontSize: 12.5, color: AppTheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: saranCtrl,
+                maxLines: 4,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  hintText: 'Tulis saran Anda di sini...',
+                  hintStyle: const TextStyle(fontSize: 13, color: AppTheme.outline),
+                  filled: true,
+                  fillColor: AppTheme.surfaceLow,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.surfaceHigh),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.surfaceHigh),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSending ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Batal', style: TextStyle(color: AppTheme.onSurfaceVariant)),
+            ),
+            ElevatedButton(
+              onPressed: isSending
+                  ? null
+                  : () async {
+                      final text = saranCtrl.text.trim();
+                      if (text.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Silakan tulis saran terlebih dahulu')),
+                        );
+                        return;
+                      }
+                      setDialogState(() => isSending = true);
+                      final res = await ApiService.submitFeedback(
+                        text,
+                        name: _displayName,
+                        type: _displayType,
+                      );
+                      if (!ctx.mounted) return;
+                      Navigator.of(ctx).pop();
+                      if (!mounted) return;
+                      final isSuccess = res['status'] == 'success' || res['data'] != null;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isSuccess
+                                ? 'Terima kasih, saran Anda berhasil dikirim'
+                                : (res['message'] ?? 'Gagal mengirim saran'),
+                          ),
+                        ),
+                      );
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: isSending
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Kirim'),
+            ),
+          ],
+        ),
+      ),
+    ).then((_) => saranCtrl.dispose());
   }
 
   Future<void> _launchExternalUrl(String url) async {
