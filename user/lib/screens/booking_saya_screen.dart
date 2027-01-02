@@ -419,21 +419,76 @@ class _BookingSayaScreenState extends State<BookingSayaScreen> {
             ],
 
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                'Ketuk untuk rincian →',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey.shade600,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (item.status == BookingStatus.menungguPersetujuan ||
+                    item.status == BookingStatus.siapDiambil ||
+                    (item.status == BookingStatus.sedangDipinjam && !item.isOverdue))
+                  TextButton.icon(
+                    onPressed: () => _confirmCancelBooking(item),
+                    icon: const Icon(Icons.cancel_outlined, size: 15, color: Colors.red),
+                    label: const Text(
+                      'Batalkan',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.red),
+                    ),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  )
+                else
+                  const SizedBox.shrink(),
+                Text(
+                  'Ketuk untuk rincian →',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey.shade600,
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _confirmCancelBooking(BookingModel item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan Booking?'),
+        content: Text('Yakin ingin membatalkan booking "${item.bookTitle}" (${item.bookingCode})?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Tidak'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final res = await ApiService.cancelMyBooking(item.id);
+    if (!mounted) return;
+    final ok = res['status'] == 'success';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res['message'] ?? (ok ? 'Booking dibatalkan' : 'Gagal membatalkan booking')),
+        backgroundColor: ok ? AppTheme.successGreen : AppTheme.error,
+      ),
+    );
+    if (ok) {
+      await _loadBookings();
+    }
   }
 
   Widget _buildDateBadge({

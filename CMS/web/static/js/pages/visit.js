@@ -175,6 +175,19 @@ export function viewVisitLetter(id) {
 
 export function printVisitLetterA4() {
   if (!currentVisitLetterId) return;
+  const v = state.cachedVisits.find((item) => item.id === currentVisitLetterId);
+  if (v && v.visit_letter_path && v.visit_letter_path.startsWith('data:')) {
+    const win = window.open('', '_blank');
+    if (win) {
+      if (v.visit_letter_path.startsWith('data:application/pdf')) {
+        win.document.write(`<iframe src="${v.visit_letter_path}" style="width:100%;height:100vh;border:none;"></iframe>`);
+      } else {
+        win.document.write(`<img src="${v.visit_letter_path}" style="max-width:100%;height:auto;" />`);
+      }
+      win.document.close();
+      return;
+    }
+  }
   window.open(`/api/v1/visits/${currentVisitLetterId}/letter?format=html`, '_blank');
 }
 

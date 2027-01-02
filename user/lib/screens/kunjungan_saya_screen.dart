@@ -438,10 +438,62 @@ class _KunjunganSayaScreenState extends State<KunjunganSayaScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _confirmCancelVisit(visit),
+                icon: const Icon(Icons.cancel_outlined, size: 15, color: Colors.red),
+                label: const Text(
+                  'Batalkan Pengajuan',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.red),
+                ),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ),
           ],
         ],
       ),
     );
+  }
+
+  Future<void> _confirmCancelVisit(VisitModel visit) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan Kunjungan?'),
+        content: Text('Yakin ingin membatalkan pengajuan kunjungan untuk "${visit.institutionName}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Tidak'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final res = await ApiService.cancelMyVisit(visit.id);
+    if (!mounted) return;
+    final ok = res['status'] == 'success';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res['message'] ?? (ok ? 'Pengajuan kunjungan dibatalkan' : 'Gagal membatalkan kunjungan')),
+        backgroundColor: ok ? AppTheme.successGreen : AppTheme.error,
+      ),
+    );
+    if (ok) {
+      await _loadVisits();
+    }
   }
 
   Widget _buildInfoChip(IconData icon, String text) {

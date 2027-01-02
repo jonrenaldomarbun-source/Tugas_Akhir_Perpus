@@ -1,11 +1,12 @@
 package handler
 
 import (
+	"encoding/base64"
 	"fmt"
 	"html"
+	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -88,17 +89,26 @@ func (h *VisitHandler) Create(c *gin.Context) {
 		visitDateStr = strings.TrimSpace(c.PostForm("visit_date"))
 		total, _ = strconv.Atoi(c.PostForm("total_visitor"))
 
-		// Handle Upload Surat PDF / Gambar (dengan validasi ekstensi & ukuran maksimal 4 MB)
+		// Handle Upload Surat PDF / Gambar sebagai Base64 Data URL (kompatibel lokal & Vercel Serverless)
 		file, err := c.FormFile("visit_letter")
 		if err == nil && file != nil {
 			ext := strings.ToLower(filepath.Ext(file.Filename))
-			if ext != ".pdf" && ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
+			var mimeType string
+			switch ext {
+			case ".pdf":
+				mimeType = "application/pdf"
+			case ".jpg", ".jpeg":
+				mimeType = "image/jpeg"
+			case ".png":
+				mimeType = "image/png"
+			default:
 				c.JSON(http.StatusBadRequest, gin.H{
 					"status":  "error",
 					"message": "Format surat kunjungan harus berupa PDF, JPG, atau PNG",
 				})
 				return
 			}
+
 			const maxLetterSize = 4 << 20 // 4 MB
 			if file.Size > maxLetterSize {
 				c.JSON(http.StatusBadRequest, gin.H{
@@ -107,14 +117,33 @@ func (h *VisitHandler) Create(c *gin.Context) {
 				})
 				return
 			}
-			uploadDir := "./web/static/uploads/letters"
-			_ = os.MkdirAll(uploadDir, 0755)
 
-			filename := fmt.Sprintf("surat_%d%s", time.Now().UnixNano(), ext)
-			dst := filepath.Join(uploadDir, filename)
-			if err := c.SaveUploadedFile(file, dst); err == nil {
-				letterPath = "/assets/uploads/letters/" + filename
+			src, err := file.Open()
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{
+					"status":  "error",
+					"message": "Gagal membaca berkas surat kunjungan: " + err.Error(),
+				})
+				return
 			}
+			data, readErr := io.ReadAll(io.LimitReader(src, maxLetterSize+1))
+			_ = src.Close()
+			if readErr != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{
+					"status":  "error",
+					"message": "Gagal memproses berkas surat kunjungan: " + readErr.Error(),
+				})
+				return
+			}
+			if int64(len(data)) > maxLetterSize {
+				c.JSON(http.StatusBadRequest, gin.H{
+					"status":  "error",
+					"message": "Ukuran berkas surat kunjungan maksimal 4 MB",
+				})
+				return
+			}
+
+			letterPath = "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data)
 		}
 	} else {
 		var req CreateVisitRequest
@@ -161,10 +190,6 @@ func (h *VisitHandler) Create(c *gin.Context) {
 	}
 	if room == "" {
 		room = "Ruang Baca LION"
-	}
-
-	if letterPath == "" {
-		letterPath = fmt.Sprintf("/assets/uploads/letters/Surat_%s.pdf", strings.ReplaceAll(institution, " ", "_"))
 	}
 
 	var userIDPtr *uint
@@ -286,6 +311,14 @@ func (h *VisitHandler) Confirm(c *gin.Context) {
 		return
 	}
 
+	tglStr := fmt.Sprintf("%s (%s)", visit.VisitDate.Format("02 Jan 2006"), visit.TimeSlot)
+	notifyVisitStatus(
+		visit,
+		"visit_confirmed",
+		"Jadwal Kunjungan Disetujui",
+		fmt.Sprintf("Permohonan kunjungan %s pada %s di %s telah diverifikasi dan disetujui. Mohon hadir 15 menit sebelum jadwal.", visit.InstitutionName, tglStr, visit.RoomLocation),
+	)
+
 	// Buat tautan konfirmasi WhatsApp ke Penanggung Jawab
 	cleanPhone := strings.ReplaceAll(visit.Phone, "-", "")
 	cleanPhone = strings.ReplaceAll(cleanPhone, " ", "")
@@ -294,7 +327,6 @@ func (h *VisitHandler) Confirm(c *gin.Context) {
 		cleanPhone = "62" + cleanPhone[1:]
 	}
 
-	tglStr := fmt.Sprintf("%s (%s)", visit.VisitDate.Format("02 Jan 2006"), visit.TimeSlot)
 	waText := fmt.Sprintf(
 		"Yth. Bapak/Ibu %s (%s),\n\nPermohonan kunjungan kedinasan Anda di BPK RI Perwakilan Provinsi Lampung untuk agenda:\n*Keperluan:* %s\n*Jadwal:* %s\n*Ruangan:* %s\n\nStatus: *TELAH DISETUJUI & TERKONFIRMASI*.\nSurat tugas telah diverifikasi oleh Pustakawan Admin. Mohon hadir 15 menit sebelum jadwal acara dimulai.\n\nTerima kasih.\n_Subbagian Humas BPK RI Perwakilan Lampung_",
 		visit.PersonInCharge, visit.InstitutionName, visit.Purpose, tglStr, visit.RoomLocation,
@@ -342,11 +374,42 @@ func (h *VisitHandler) Reject(c *gin.Context) {
 		return
 	}
 
+	notifyVisitStatus(
+		visit,
+		"visit_rejected",
+		"Jadwal Kunjungan Ditolak",
+		fmt.Sprintf("Permohonan kunjungan %s pada %s belum dapat disetujui. %s", visit.InstitutionName, visit.VisitDate.Format("02 Jan 2006"), visit.Notes),
+	)
+
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
 		"message": fmt.Sprintf("Pengajuan kunjungan dari %s telah ditolak.", visit.InstitutionName),
 		"data":    visit,
 	})
+}
+
+func notifyVisitStatus(visit model.VisitReservation, stage, title, message string) {
+	var targetUserID uint
+	if visit.UserID != nil && *visit.UserID > 0 {
+		targetUserID = *visit.UserID
+	} else if email := strings.TrimSpace(strings.ToLower(visit.Email)); email != "" {
+		var user model.User
+		if err := config.DB.Where("LOWER(email) = ?", email).First(&user).Error; err == nil {
+			targetUserID = user.ID
+		}
+	}
+	if targetUserID == 0 {
+		return
+	}
+	notif := model.Notification{
+		UserID:        targetUserID,
+		ReminderStage: stage,
+		Title:         title,
+		Message:       message,
+		IsRead:        false,
+		CreatedAt:     time.Now(),
+	}
+	_ = config.DB.Create(&notif).Error
 }
 
 // Delete menghapus agenda permohonan kunjungan
@@ -372,6 +435,52 @@ func (h *VisitHandler) Delete(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "success",
 		"message": "Agenda kunjungan berhasil dihapus dari database.",
+	})
+}
+
+// CancelMyVisit membatalkan pengajuan kunjungan yang masih pending milik pengguna yang sedang login
+func (h *VisitHandler) CancelMyVisit(c *gin.Context) {
+	userIDVal, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": "Sesi pengguna tidak ditemukan"})
+		return
+	}
+	userID := userIDVal.(uint)
+	userEmailVal, _ := c.Get("user_email")
+	userEmail, _ := userEmailVal.(string)
+
+	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID kunjungan tidak valid"})
+		return
+	}
+
+	var visit model.VisitReservation
+	if err := config.DB.First(&visit, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Data kunjungan tidak ditemukan"})
+		return
+	}
+
+	isOwner := (visit.UserID != nil && *visit.UserID == userID) ||
+		(userEmail != "" && strings.EqualFold(strings.TrimSpace(visit.Email), strings.TrimSpace(userEmail)))
+	if !isOwner {
+		c.JSON(http.StatusForbidden, gin.H{"status": "error", "message": "Anda tidak memiliki izin membatalkan kunjungan ini"})
+		return
+	}
+
+	if visit.Status != "pending" {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Hanya pengajuan kunjungan yang masih menunggu persetujuan yang dapat dibatalkan"})
+		return
+	}
+
+	if err := config.DB.Delete(&visit).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal membatalkan jadwal kunjungan"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Pengajuan jadwal kunjungan berhasil dibatalkan.",
 	})
 }
 

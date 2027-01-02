@@ -542,12 +542,32 @@ class ApiService {
     return [];
   }
 
+  /// Check today's attendance status for logged-in user
+  static Future<bool> getTodayAttendanceStatus() async {
+    try {
+      final response = await _authorizedGet('/attendances/today');
+      if (response != null && response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        return body['checked_in_today'] == true;
+      }
+    } catch (e) {
+      debugPrint('Error getTodayAttendanceStatus: $e');
+    }
+    return false;
+  }
+
   /// Submit visitor check-in
   static Future<Map<String, dynamic>> submitAttendance(Map<String, dynamic> data) async {
     try {
+      final token = await SessionService.getAccessToken();
+      final headers = Map<String, String>.from(_headers);
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
       final response = await http.post(
         Uri.parse('$baseUrl/attendances'),
-        headers: _headers,
+        headers: headers,
         body: jsonEncode(data),
       ).timeout(const Duration(seconds: 6));
 
@@ -599,6 +619,54 @@ class ApiService {
       }
     }
     return null;
+  }
+
+  /// Cancel user's own booking
+  static Future<Map<String, dynamic>> cancelMyBooking(int bookingId) async {
+    return _authorizedPost('/bookings/$bookingId/cancel');
+  }
+
+  /// Cancel user's own pending visit
+  static Future<Map<String, dynamic>> cancelMyVisit(int visitId) async {
+    return _authorizedPost('/visits/$visitId/cancel');
+  }
+
+  static Future<Map<String, dynamic>> _authorizedPost(String path) async {
+    try {
+      var token = await SessionService.getAccessToken();
+      final headers = Map<String, String>.from(_headers);
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
+      var response = await http
+          .post(Uri.parse('$baseUrl$path'), headers: headers)
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 401) {
+        final refreshed = await refreshAuthToken();
+        if (refreshed['success'] == true) {
+          token = await SessionService.getAccessToken();
+          if (token != null && token.isNotEmpty) {
+            headers['Authorization'] = 'Bearer $token';
+            response = await http
+                .post(Uri.parse('$baseUrl$path'), headers: headers)
+                .timeout(const Duration(seconds: 10));
+          }
+        }
+      }
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return body;
+      }
+      return {
+        'status': 'error',
+        'message': body['message'] ?? 'Permintaan gagal (HTTP ${response.statusCode})',
+      };
+    } catch (e) {
+      return {'status': 'error', 'message': 'Gagal terhubung ke server: $e'};
+    }
   }
 
   /// Fetch user's own booking list from backend with status info
@@ -737,20 +805,47 @@ class ApiService {
     return [];
   }
 
-  /// Submit visit schedule
-  static Future<Map<String, dynamic>> submitVisit(Map<String, dynamic> data) async {
+  /// Submit visit schedule (supports optional multipart visit_letter file)
+  static Future<Map<String, dynamic>> submitVisit(
+    Map<String, dynamic> data, {
+    Uint8List? letterBytes,
+    String? letterFilename,
+  }) async {
     try {
       final token = await SessionService.getAccessToken();
-      final headers = Map<String, String>.from(_headers);
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
-      }
 
-      final response = await http.post(
-        Uri.parse('$baseUrl/visits'),
-        headers: headers,
-        body: jsonEncode(data),
-      ).timeout(const Duration(seconds: 6));
+      http.Response response;
+      if (letterBytes != null && letterFilename != null && letterFilename.isNotEmpty) {
+        final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/visits'));
+        if (token != null && token.isNotEmpty) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+        request.headers['Accept'] = 'application/json';
+        data.forEach((key, value) {
+          if (value != null) {
+            request.fields[key] = value.toString();
+          }
+        });
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'visit_letter',
+            letterBytes,
+            filename: letterFilename,
+          ),
+        );
+        final streamed = await request.send().timeout(const Duration(seconds: 20));
+        response = await http.Response.fromStream(streamed);
+      } else {
+        final headers = Map<String, String>.from(_headers);
+        if (token != null && token.isNotEmpty) {
+          headers['Authorization'] = 'Bearer $token';
+        }
+        response = await http.post(
+          Uri.parse('$baseUrl/visits'),
+          headers: headers,
+          body: jsonEncode(data),
+        ).timeout(const Duration(seconds: 10));
+      }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return jsonDecode(response.body);

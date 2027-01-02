@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"CMS/config"
 	"CMS/internal/model"
+	"CMS/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xuri/excelize/v2"
@@ -78,7 +80,7 @@ func (h *AttendanceHandler) List(c *gin.Context) {
 	})
 }
 
-// Create menyimpan data presensi manual fallback
+// Create menyimpan data presensi manual fallback atau check-in harian dari aplikasi
 func (h *AttendanceHandler) Create(c *gin.Context) {
 	var req CreateAttendanceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -87,6 +89,33 @@ func (h *AttendanceHandler) Create(c *gin.Context) {
 			"message": "Validasi gagal: Nama pemustaka dan tipe pengunjung wajib diisi",
 		})
 		return
+	}
+
+	var userIDPtr *uint
+	if authHeader := c.GetHeader("Authorization"); strings.HasPrefix(authHeader, "Bearer ") {
+		tokenString := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+		if claims, err := utils.ParseAccessToken(tokenString); err == nil {
+			uid := claims.UserID
+			userIDPtr = &uid
+		}
+	}
+
+	now := time.Now()
+	// Jika berasal dari user yang login, batasi presensi mandiri maksimal 1x per hari
+	if userIDPtr != nil {
+		dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+		dayEnd := dayStart.Add(24 * time.Hour)
+		var existing model.Attendance
+		if err := config.DB.Where("user_id = ? AND checkin_time >= ? AND checkin_time < ?", *userIDPtr, dayStart, dayEnd).
+			Order("checkin_time DESC").First(&existing).Error; err == nil {
+			c.JSON(http.StatusOK, gin.H{
+				"status":             "success",
+				"already_checked_in": true,
+				"message":            "Anda sudah mengisi daftar hadir hari ini",
+				"data":               existing,
+			})
+			return
+		}
 	}
 
 	method := req.VerificationMethod
@@ -100,14 +129,15 @@ func (h *AttendanceHandler) Create(c *gin.Context) {
 	}
 
 	att := model.Attendance{
+		UserID:             userIDPtr,
 		VisitorName:        req.VisitorName,
 		VisitorType:        req.VisitorType,
 		NipNik:             req.NipNik,
 		Institution:        req.Institution,
 		VerificationMethod: method,
 		GateLocation:       gate,
-		CheckinTime:        time.Now(),
-		CreatedAt:          time.Now(),
+		CheckinTime:        now,
+		CreatedAt:          now,
 	}
 
 	if err := config.DB.Create(&att).Error; err != nil {
@@ -119,9 +149,42 @@ func (h *AttendanceHandler) Create(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, gin.H{
-		"status":  "success",
-		"message": "Presensi pemustaka berhasil dicatat",
-		"data":    att,
+		"status":             "success",
+		"already_checked_in": false,
+		"message":            "Presensi pemustaka berhasil dicatat",
+		"data":               att,
+	})
+}
+
+// MyTodayStatus memeriksa apakah pengguna yang sedang login sudah mengisi daftar hadir hari ini
+func (h *AttendanceHandler) MyTodayStatus(c *gin.Context) {
+	userIDVal, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": "Sesi pengguna tidak ditemukan"})
+		return
+	}
+	userID := userIDVal.(uint)
+
+	now := time.Now()
+	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	dayEnd := dayStart.Add(24 * time.Hour)
+
+	var existing model.Attendance
+	err := config.DB.Where("user_id = ? AND checkin_time >= ? AND checkin_time < ?", userID, dayStart, dayEnd).
+		Order("checkin_time DESC").First(&existing).Error
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"status":           "success",
+			"checked_in_today": false,
+			"data":             nil,
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":           "success",
+		"checked_in_today": true,
+		"data":             existing,
 	})
 }
 

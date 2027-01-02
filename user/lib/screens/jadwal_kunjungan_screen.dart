@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
@@ -45,6 +47,8 @@ class _JadwalKunjunganScreenState extends State<JadwalKunjunganScreen> {
   };
 
   bool _isSubmitting = false;
+  Uint8List? _letterBytes;
+  String? _letterFilename;
 
   @override
   void initState() {
@@ -91,6 +95,43 @@ class _JadwalKunjunganScreenState extends State<JadwalKunjunganScreen> {
     super.dispose();
   }
 
+  Future<void> _pickVisitLetter() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    if (files.isEmpty) return;
+
+    final file = files.first;
+    final bytes = await file.xFile.readAsBytes();
+    if (bytes.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membaca berkas surat kunjungan')),
+        );
+      }
+      return;
+    }
+
+    const maxBytes = 4 * 1024 * 1024; // 4 MB
+    if (bytes.length > maxBytes) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ukuran berkas maksimal 4 MB'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      _letterBytes = bytes;
+      _letterFilename = file.name;
+    });
+  }
+
   Future<void> _submitVisit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -118,7 +159,11 @@ class _JadwalKunjunganScreenState extends State<JadwalKunjunganScreen> {
       'room_location': 'Ruang Baca Perpustakaan LION BPK',
     };
 
-    final res = await ApiService.submitVisit(payload);
+    final res = await ApiService.submitVisit(
+      payload,
+      letterBytes: _letterBytes,
+      letterFilename: _letterFilename,
+    );
     setState(() => _isSubmitting = false);
 
     if (res['status'] == 'success') {
@@ -426,6 +471,69 @@ class _JadwalKunjunganScreenState extends State<JadwalKunjunganScreen> {
                       Expanded(child: _buildTimeSelector()),
                     ],
                   ),
+            const SizedBox(height: 18),
+
+            // Upload Surat Kunjungan (PDF/JPG/PNG, maks 4 MB)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9FAFB),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _letterBytes != null ? AppTheme.successGreen : const Color(0xFFE5E7EB),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'SURAT PERMOHONAN KUNJUNGAN (PDF / JPG / PNG)',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF374151)),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Unggah surat tugas/permohonan resmi (maks. 4 MB) untuk verifikasi persetujuan admin.',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _letterFilename ?? 'Belum ada berkas dipilih',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: _letterFilename != null ? FontWeight.w600 : FontWeight.normal,
+                            color: _letterFilename != null ? AppTheme.dark : const Color(0xFF6B7280),
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      if (_letterBytes != null)
+                        IconButton(
+                          onPressed: () => setState(() {
+                            _letterBytes = null;
+                            _letterFilename = null;
+                          }),
+                          icon: const Icon(Icons.close, size: 18, color: Colors.red),
+                          tooltip: 'Hapus berkas',
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: _pickVisitLetter,
+                        icon: const Icon(Icons.upload_file_rounded, size: 16),
+                        label: Text(_letterBytes != null ? 'Ganti' : 'Pilih Berkas'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.primary,
+                          side: const BorderSide(color: AppTheme.primary),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 24),
 
             // Submit Button

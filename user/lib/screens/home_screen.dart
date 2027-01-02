@@ -18,6 +18,7 @@ import 'jadwal_kunjungan_screen.dart';
 import 'katalog_koleksi_screen.dart';
 import 'kunjungan_saya_screen.dart';
 import 'notifications_screen.dart';
+import 'survey_rating_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,6 +32,9 @@ class _HomeScreenState extends State<HomeScreen> {
   AuthUserModel? _authUser;
   int _currentTab = 0;
   int _unreadNotifCount = 0;
+  bool _checkedInToday = false;
+  bool _isCheckingIn = false;
+  bool _isLoadingAttendance = true;
 
   String get _displayName {
     if (_visitor != null && _visitor!.name.trim().isNotEmpty) return _visitor!.name;
@@ -78,9 +82,68 @@ class _HomeScreenState extends State<HomeScreen> {
       _visitor = v;
       _authUser = u;
     });
-    if (u.isInternal) {
-      await _loadUnreadNotifications();
-    }
+    await Future.wait([
+      _loadUnreadNotifications(),
+      _loadTodayAttendance(),
+    ]);
+  }
+
+  Future<void> _loadTodayAttendance() async {
+    final checkedIn = await ApiService.getTodayAttendanceStatus();
+    if (!mounted) return;
+    setState(() {
+      _checkedInToday = checkedIn;
+      _isLoadingAttendance = false;
+    });
+  }
+
+  Future<void> _handleDailyCheckIn() async {
+    if (_checkedInToday || _isCheckingIn) return;
+    setState(() => _isCheckingIn = true);
+
+    final isInternal = _displayType == 'Internal';
+    final nipOrKtp = (_authUser?.nipKtp.isNotEmpty == true)
+        ? _authUser!.nipKtp
+        : (_visitor?.nip ?? _visitor?.nomorKtp ?? '');
+    final institution = isInternal
+        ? ((_authUser?.unitKerja.isNotEmpty == true)
+            ? _authUser!.unitKerja
+            : (_visitor?.instansi ?? 'BPK RI Perwakilan Lampung'))
+        : ((_authUser?.institution.isNotEmpty == true)
+            ? _authUser!.institution
+            : (_visitor?.instansi ?? 'Masyarakat Umum'));
+    final payload = {
+      'visitor_name': _displayName,
+      'visitor_type': isInternal ? 'internal' : 'external',
+      'nip_nik': nipOrKtp,
+      'institution': institution,
+      'verification_method': 'app_checkin',
+      'gate_location': 'Aplikasi Mobile LION',
+    };
+
+    final res = await ApiService.submitAttendance(payload);
+    if (!mounted) return;
+
+    final isSuccess = res['status'] == 'success';
+    setState(() {
+      _isCheckingIn = false;
+      if (isSuccess) {
+        _checkedInToday = true;
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isSuccess
+              ? (res['already_checked_in'] == true
+                  ? 'Anda sudah mengisi daftar hadir hari ini'
+                  : 'Kehadiran hari ini berhasil dicatat!')
+              : (res['message'] ?? 'Gagal mencatat kehadiran'),
+        ),
+        backgroundColor: isSuccess ? AppTheme.successGreen : AppTheme.error,
+      ),
+    );
   }
 
   Future<void> _loadUnreadNotifications() async {
@@ -304,58 +367,55 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            // Kotak Masuk Notifikasi (khusus pengguna internal)
-            if (_displayType == 'Internal')
-              InkWell(
-                onTap: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-                  );
-                  _loadUnreadNotifications();
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Icon(Icons.notifications_outlined, color: Colors.white, size: 22),
-                      if (_unreadNotifCount > 0)
-                        Positioned(
-                          top: 6,
-                          right: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: AppTheme.maroon, width: 1.2),
-                            ),
-                            constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                            child: Text(
-                              _unreadNotifCount > 99 ? '99+' : '$_unreadNotifCount',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                              ),
+            // Kotak Masuk Notifikasi (untuk semua pengguna yang login)
+            InkWell(
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                );
+                _loadUnreadNotifications();
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(Icons.notifications_outlined, color: Colors.white, size: 22),
+                    if (_unreadNotifCount > 0)
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEF4444),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: AppTheme.maroon, width: 1.2),
+                          ),
+                          constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                          child: Text(
+                            _unreadNotifCount > 99 ? '99+' : '$_unreadNotifCount',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              )
-            else
-              const SizedBox(width: 8),
+              ),
+            ),
           ],
         ),
       ),
@@ -428,10 +488,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        '$_displayType • Kehadiran Aktif',
-                        style: const TextStyle(
+                        _checkedInToday
+                            ? '$_displayType • Hadir Hari Ini'
+                            : '$_displayType • Belum Check-in',
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: AppTheme.onSurfaceVariant,
+                          color: _checkedInToday ? AppTheme.successGreen : AppTheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -442,6 +504,62 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+          const SizedBox(width: 10),
+          // Tombol Hadir Harian (1x sehari)
+          if (_isLoadingAttendance)
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else if (_checkedInToday)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.successGreen.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.successGreen.withValues(alpha: 0.3)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check_circle_rounded, color: AppTheme.successGreen, size: 16),
+                  SizedBox(width: 5),
+                  Text(
+                    'Sudah Hadir',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.successGreen,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ElevatedButton.icon(
+              onPressed: _isCheckingIn ? null : _handleDailyCheckIn,
+              icon: _isCheckingIn
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.how_to_reg_rounded, size: 16),
+              label: Text(
+                _isCheckingIn ? '...' : 'Hadir',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+              ),
+            ),
         ],
       ),
     );
@@ -530,6 +648,16 @@ class _HomeScreenState extends State<HomeScreen> {
           ApiService.trackCardClick('video_profil');
           VideoPlayerDialog.show(context);
         },
+      ),
+      _QuickMenuAction(
+        label: 'Survey\nKepuasan',
+        icon: Icons.rate_review_rounded,
+        iconColor: const Color(0xFF7C3AED),
+        bgColor: const Color(0xFFEDE9FE),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SurveyRatingScreen()),
+        ),
       ),
     ];
 

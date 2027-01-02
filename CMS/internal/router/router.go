@@ -161,14 +161,18 @@ func SetupRouter() *gin.Engine {
 		bookingHandler := handler.NewBookingHandler()
 		visitHandler := handler.NewVisitHandler()
 		notificationHandler := handler.NewNotificationHandler()
+		attendanceHandler := handler.NewAttendanceHandler()
 
 		// Endpoint terproteksi untuk profil pengguna aktif (JWT access token)
 		userProtected := api.Group("")
 		userProtected.Use(middleware.UserAuthMiddleware())
 		{
 			userProtected.GET("/me", userAuthHandler.Me)
+			userProtected.GET("/attendances/today", attendanceHandler.MyTodayStatus)
 			userProtected.GET("/bookings/my", bookingHandler.MyBookings)
+			userProtected.POST("/bookings/:id/cancel", bookingHandler.CancelMyBooking)
 			userProtected.GET("/visits/my", visitHandler.MyVisits)
+			userProtected.POST("/visits/:id/cancel", visitHandler.CancelMyVisit)
 			userProtected.GET("/notifications", notificationHandler.ListMyNotifications)
 			userProtected.POST("/notifications/:id/read", notificationHandler.MarkAsRead)
 			userProtected.POST("/notifications/read-all", notificationHandler.MarkAllAsRead)
@@ -185,7 +189,6 @@ func SetupRouter() *gin.Engine {
 
 		// Inisialisasi Handlers Modul Operasional CMS & Public
 		dashboardHandler := handler.NewDashboardHandler()
-		attendanceHandler := handler.NewAttendanceHandler()
 		bookHandler := handler.NewBookHandler()
 		digitalHandler := handler.NewDigitalHandler()
 		surveyHandler := handler.NewSurveyHandler()

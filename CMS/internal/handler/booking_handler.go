@@ -173,6 +173,70 @@ func (h *BookingHandler) Create(c *gin.Context) {
 	})
 }
 
+// CancelMyBooking membatalkan booking milik pengguna yang sedang login & mengembalikan stok buku
+func (h *BookingHandler) CancelMyBooking(c *gin.Context) {
+	userIDVal, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": "Sesi pengguna tidak ditemukan"})
+		return
+	}
+	userID := userIDVal.(uint)
+	userEmailVal, _ := c.Get("user_email")
+	userEmail, _ := userEmailVal.(string)
+
+	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "ID booking tidak valid"})
+		return
+	}
+
+	var booking model.Booking
+	if err := config.DB.First(&booking, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Data booking tidak ditemukan"})
+		return
+	}
+
+	isOwner := (booking.UserID != nil && *booking.UserID == userID) ||
+		(userEmail != "" && strings.EqualFold(strings.TrimSpace(booking.BorrowerEmail), strings.TrimSpace(userEmail)))
+	if !isOwner {
+		c.JSON(http.StatusForbidden, gin.H{"status": "error", "message": "Anda tidak memiliki izin membatalkan booking ini"})
+		return
+	}
+
+	if booking.Status != "borrowed" && booking.Status != "pending" && booking.Status != "approved" {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "Booking dengan status saat ini tidak dapat dibatalkan"})
+		return
+	}
+
+	err = config.DB.Transaction(func(tx *gorm.DB) error {
+		var book model.Book
+		if err := tx.First(&book, booking.BookID).Error; err == nil {
+			book.StockAvailable += 1
+			if book.StockAvailable > book.StockTotal {
+				book.StockAvailable = book.StockTotal
+			}
+			if err := tx.Save(&book).Error; err != nil {
+				return err
+			}
+		}
+
+		booking.Status = "cancelled"
+		booking.Notes = "Dibatalkan oleh pemohon"
+		booking.UpdatedAt = time.Now()
+		return tx.Save(&booking).Error
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Gagal membatalkan booking: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "Booking buku berhasil dibatalkan dan stok buku telah dikembalikan.",
+		"data":    booking,
+	})
+}
+
 // ToggleReturn mengeksekusi pengembalian buku 1-klik (borrowed/overdue <-> returned)
 func (h *BookingHandler) ToggleReturn(c *gin.Context) {
 	idParam := c.Param("id")
