@@ -90,7 +90,7 @@ export function renderAttendanceRows(items) {
   if (!items || items.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" class="py-8 text-center text-gray-400">Belum ada catatan presensi kunjungan.</td>
+        <td colspan="6" class="py-8 text-center text-gray-400">Belum ada catatan presensi kunjungan.</td>
       </tr>
     `;
     return;
@@ -103,13 +103,6 @@ export function renderAttendanceRows(items) {
     const typeBadge = isInternal
       ? `<span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-semibold text-[11px]">Internal BPK</span>`
       : `<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-semibold text-[11px]">Eksternal</span>`;
-
-    let methodBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-medium"><span class="material-symbols-outlined text-[14px]">person_check</span> Presensi Manual</span>`;
-    if (item.verification_method === 'face_recognition') {
-      methodBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-medium"><span class="material-symbols-outlined text-[14px]">face</span> Face Recognition</span>`;
-    } else if (item.verification_method === 'qr_code') {
-      methodBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 font-medium"><span class="material-symbols-outlined text-[14px]">qr_code_scanner</span> QR Code Kios</span>`;
-    }
 
     const checkinDate = new Date(item.checkin_time);
     const timeStr = !isNaN(checkinDate.getTime())
@@ -126,7 +119,6 @@ export function renderAttendanceRows(items) {
         </td>
         <td class="py-4 px-4">${typeBadge}</td>
         <td class="py-4 px-5 font-mono text-gray-700">${escapeHtml(item.nip_nik || '-')}</td>
-        <td class="py-4 px-4">${methodBadge}</td>
         <td class="py-4 px-5">
           <div class="font-bold">${timeStr}</div>
           <div class="text-gray-500">${escapeHtml(gateLoc)}</div>
